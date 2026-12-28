@@ -51,7 +51,7 @@ export const KidsMannersAzkar: React.FC<KidsMannersAzkarProps> = ({ onAddXP }) =
   return (
     <div className="space-y-6 sm:space-y-8" dir="rtl">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl sm:rounded-[3rem] p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+      <div className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white border border-[#065f46]/50 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
         <div className="relative z-10 flex-1 text-center md:text-right">
           <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3.5 py-1 rounded-full text-xs font-bold mb-3">
             <Sparkles size={14} className="text-amber-300" />

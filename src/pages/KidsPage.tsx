@@ -1,18 +1,29 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Pencil, Music, Star, Eraser, Volume2, 
-  Gamepad2, BookOpen, Calculator, Trophy, 
-  Settings, Heart, Sparkles, LayoutPanelLeft,
-  ArrowRight, CheckCircle2, Layout, User, X, 
-  PlayCircle, Download, Youtube, ExternalLink,
-  ShieldCheck, HelpCircle
+import {
+  Pencil,
+  Music,
+  Eraser,
+  Volume2,
+  BookOpen,
+  Calculator,
+  Trophy,
+  Heart,
+  Sparkles,
+  User,
+  Youtube,
+  ExternalLink,
+  ShieldCheck,
+  HelpCircle,
+  ChevronLeft,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { kidsSound } from '../lib/kidsSoundFX';
-import { 
-  PROPHET_STORIES, QURAN_ANIMAL_STORIES, 
-  ProphetStory, QuranAnimalStory 
+import {
+  PROPHET_STORIES,
+  QURAN_ANIMAL_STORIES,
+  ProphetStory,
+  QuranAnimalStory,
 } from '../data/kidsIslamicData';
 import { StoryModal } from '../components/kids/StoryModal';
 import { AlphabetNasheedPlayer } from '../components/kids/AlphabetNasheedPlayer';
@@ -20,15 +31,15 @@ import { KidsMannersAzkar } from '../components/kids/KidsMannersAzkar';
 import { KidsQuizGame } from '../components/kids/KidsQuizGame';
 import { speakArabicText, stopTTS } from '../lib/tts';
 
-type KidsTab = 
-  | 'home' 
-  | 'prophets' 
-  | 'animals' 
-  | 'arabic' 
-  | 'manners' 
-  | 'quiz' 
-  | 'math' 
-  | 'creative' 
+type KidsTab =
+  | 'home'
+  | 'prophets'
+  | 'animals'
+  | 'arabic'
+  | 'manners'
+  | 'quiz'
+  | 'math'
+  | 'creative'
   | 'parent';
 
 export default function KidsPage() {
@@ -47,7 +58,7 @@ export default function KidsPage() {
     }
   });
 
-  const [badges, setBadges] = useState<string[]>(() => {
+  const [badges] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('kids_badges');
       return saved ? JSON.parse(saved) : ['first_step'];
@@ -60,18 +71,20 @@ export default function KidsPage() {
     try {
       localStorage.setItem('kids_xp', points.toString());
       localStorage.setItem('kids_badges', JSON.stringify(badges));
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
   }, [points, badges]);
 
   const addXP = (amount: number) => {
-    setPoints(prev => prev + amount);
+    setPoints((prev) => prev + amount);
     if (amount >= 30) {
       kidsSound.playSuccess();
       confetti({
         particleCount: 80,
         spread: 60,
         origin: { y: 0.65 },
-        colors: ['#F59E0B', '#10B981', '#6366F1', '#EC4899']
+        colors: ['#c5943c', '#065f46', '#10b981', '#eab308'],
       });
     }
   };
@@ -93,41 +106,37 @@ export default function KidsPage() {
 
   const [mathExerciseIdx, setMathExerciseIdx] = useState(0);
   const mathExercises = [
-    { 
-      type: 'count', 
-      title: 'كم نجمة منيرة في السماء؟ ⭐', 
-      items: ['⭐', '⭐', '⭐', '⭐', '⭐'], 
-      options: [3, 4, 5, 6], 
+    {
+      type: 'count',
+      title: 'كم نجمة منيرة في السماء؟',
+      items: ['⭐', '⭐', '⭐', '⭐', '⭐'],
+      options: [3, 4, 5, 6],
       correct: 5,
-      color: 'amber'
     },
-    { 
-      type: 'count', 
-      title: 'كم حمامة تطير حول الحرم؟ 🕊️', 
-      items: ['🕊️', '🕊️', '🕊️', '🕊️'], 
-      options: [2, 3, 4, 5], 
+    {
+      type: 'count',
+      title: 'كم حمامة تطير حول الحرم؟',
+      items: ['🕊️', '🕊️', '🕊️', '🕊️'],
+      options: [2, 3, 4, 5],
       correct: 4,
-      color: 'emerald'
     },
-    { 
-      type: 'shape', 
-      title: 'أين هو شكل الهلال المبارك؟ 🌙', 
+    {
+      type: 'shape',
+      title: 'أين هو شكل الهلال المبارك؟',
       options: [
         { name: 'هلال', icon: '🌙' },
         { name: 'شمس', icon: '☀️' },
-        { name: 'سحابة', icon: '☁️' }
-      ], 
+        { name: 'سحابة', icon: '☁️' },
+      ],
       correct: 'هلال',
-      color: 'indigo'
     },
-    { 
-      type: 'count', 
-      title: 'كم تمرة شهية على مائدة الإفطار؟ 🌴', 
-      items: ['🌴', '🌴', '🌴'], 
-      options: [1, 2, 3, 4], 
+    {
+      type: 'count',
+      title: 'كم نخلة على مائدة الإفطار؟',
+      items: ['🌴', '🌴', '🌴'],
+      options: [1, 2, 3, 4],
       correct: 3,
-      color: 'rose'
-    }
+    },
   ];
 
   const currentExercise = mathExercises[mathExerciseIdx % mathExercises.length];
@@ -138,8 +147,8 @@ export default function KidsPage() {
       addXP(30);
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
       setTimeout(() => {
-        setMathExerciseIdx(prev => prev + 1);
-      }, 1500);
+        setMathExerciseIdx((prev) => prev + 1);
+      }, 1400);
     } else {
       kidsSound.playTryAgain();
     }
@@ -148,7 +157,7 @@ export default function KidsPage() {
   // Canvas drawing states
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
-  const [drawingColor, setDrawingColor] = useState("#f43f5e");
+  const [drawingColor, setDrawingColor] = useState('#064e3b');
 
   const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
     e.preventDefault();
@@ -195,199 +204,195 @@ export default function KidsPage() {
     }
   };
 
-  // -------------------------------------------------------------
-  // Render Main Hub
-  // -------------------------------------------------------------
+  // Main Hub
   const renderHub = () => (
-    <div className="space-y-6 sm:space-y-10 animate-in fade-in duration-400" dir="rtl">
-      {/* Hero Welcome Card */}
-      <div className="bg-gradient-to-r from-emerald-800 via-teal-700 to-indigo-900 rounded-2xl sm:rounded-3xl md:rounded-[3rem] p-5 sm:p-8 text-white relative overflow-hidden shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl -mr-40 -mt-40 pointer-events-none"></div>
-
-        <div className="flex items-center gap-4 sm:gap-6 relative z-10 text-right">
-          <div className="w-16 h-16 sm:w-24 sm:h-24 bg-white/20 backdrop-blur-md rounded-2xl sm:rounded-3xl flex items-center justify-center p-3 shrink-0 shadow-inner border border-white/30">
-            <Trophy className="w-10 h-10 sm:w-14 sm:h-14 text-amber-300 drop-shadow-md animate-pulse" />
+    <div className="space-y-6" dir="rtl">
+      {/* Warm Welcome Hero */}
+      <section className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white border border-[#065f46]/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div className="flex items-start sm:items-center gap-4">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-white/10 border border-[#d9b66a]/30 rounded-2xl flex items-center justify-center shrink-0 text-[#ead49f]">
+            <Trophy size={30} />
           </div>
           <div>
-            <div className="inline-flex items-center gap-1.5 bg-amber-400/20 text-amber-300 border border-amber-300/30 px-3 py-0.5 rounded-full text-xs font-bold mb-2">
-              <Sparkles size={14} />
-              <span>واحة الطفل المسلم المبدع</span>
-            </div>
-            <h1 className="text-xl sm:text-3xl md:text-4xl font-black mb-1 leading-tight">
-              أهلاً بك يا بطل في <span className="text-amber-300">عالم النور والمعرفة! 🌟</span>
+            <p className="text-xs font-medium text-[#ead49f] mb-1">واحة الطفل المسلم</p>
+            <h1 className="text-xl sm:text-3xl font-extrabold leading-snug">
+              أهلاً بك يا بطل في <span className="text-[#ead49f]">عالم النور والمعرفة</span>
             </h1>
-            <p className="text-emerald-100 text-xs sm:text-base font-medium">
-              لديك <span className="font-black text-amber-300 text-base sm:text-lg">{points}</span> نقطة خبرة. استمع للقصص وتعلم القرآن والحروف!
+            <p className="text-emerald-100/80 text-xs sm:text-sm mt-1">
+              رصيدك الحالي:{' '}
+              <span className="font-extrabold text-[#ead49f] tabular-nums">{points}</span> نقطة خبرة
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 justify-center md:justify-end relative z-10 w-full md:w-auto">
-          <button 
+        <div className="flex flex-wrap gap-2 w-full md:w-auto">
+          <button
+            type="button"
             onClick={() => setActiveTab('prophets')}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-5 py-2.5 rounded-2xl text-xs sm:text-sm shadow-lg transition flex items-center gap-2"
+            className="flex-1 md:flex-none min-h-[44px] bg-[#d9b66a] hover:bg-[#ead49f] text-[#042b21] font-bold px-5 rounded-xl text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             <BookOpen size={16} />
-            <span>قصص الأنبياء (استماع)</span>
+            <span>قصص الأنبياء</span>
           </button>
-          <button 
+          <button
+            type="button"
             onClick={() => setActiveTab('quiz')}
-            className="bg-white/20 hover:bg-white/30 text-white font-bold px-4 py-2.5 rounded-2xl text-xs sm:text-sm border border-white/30 transition flex items-center gap-2"
+            className="flex-1 md:flex-none min-h-[44px] bg-white/10 hover:bg-white/20 text-white font-bold px-4 rounded-xl text-xs sm:text-sm border border-white/20 transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
-            <Trophy size={16} className="text-amber-300" />
-            <span>المسابقة الإسلامية</span>
+            <Trophy size={16} className="text-[#ead49f]" />
+            <span>مسابقة البطل</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Primary Categories Grid - 2 columns on mobile, 4 columns on large screens */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg sm:text-2xl font-black text-slate-800 flex items-center gap-2">
-            <span>✨ استكشف أقسام واحة البراعم</span>
-          </h2>
-          <span className="text-xs sm:text-sm font-bold text-slate-400">مرتبة لراحتك</span>
+      {/* Categories Grid */}
+      <div className="space-y-4">
+        <div className="flex items-baseline justify-between px-0.5">
+          <h2 className="text-lg sm:text-2xl font-extrabold text-[#11201b]">أقسام واحة البراعم</h2>
+          <span className="text-xs text-[#65756f]">٧ أنشطة تفاعلية</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {[
             {
-              id: 'prophets',
-              title: 'قصص الأنبياء 🕋',
-              desc: 'بدون صور، مع الراوي الصوتي الذكي والعبر',
-              badge: '١٠ قصص مباركة',
-              bg: 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:border-emerald-400',
-              icon: <ShieldCheck size={32} className="text-emerald-600" />
+              id: 'prophets' as KidsTab,
+              title: 'قصص الأنبياء',
+              desc: '١٠ قصص مباركة بالراوي الصوتي دون صور',
+              icon: ShieldCheck,
+              iconClass: 'bg-[#064e3b] text-[#ead49f]',
+              meta: '١٠ قصص صوتية',
             },
             {
-              id: 'animals',
-              title: 'حيوانات القرآن 🪶',
-              desc: 'نملة وهدهد وحوت وناقة وفيل بالصوت',
-              badge: '١٠ حكايات صوتية',
-              bg: 'bg-amber-50 border-amber-200 text-amber-800 hover:border-amber-400',
-              icon: <BookOpen size={32} className="text-amber-600" />
+              id: 'animals' as KidsTab,
+              title: 'حيوانات القرآن',
+              desc: 'نملة سليمان والهدهد والحوت والفيل بالصوت',
+              icon: BookOpen,
+              iconClass: 'bg-[#fbf7ec] text-[#875e20] border border-[#ead49f]',
+              meta: '١٠ حكايات',
             },
             {
-              id: 'arabic',
-              title: 'قطار الحروف 🚂',
-              desc: 'أناشيد الحروف التفاعلية ونطق الحركات',
-              badge: 'نطق وأناشيد حية',
-              bg: 'bg-rose-50 border-rose-200 text-rose-800 hover:border-rose-400',
-              icon: <Music size={32} className="text-rose-600" />
+              id: 'arabic' as KidsTab,
+              title: 'أناشيد الحروف',
+              desc: 'قطار الحروف التفاعلي ونطق الحركات',
+              icon: Music,
+              iconClass: 'bg-[#eef7f3] text-[#064e3b] border border-[#d5ebe1]',
+              meta: '٢٨ حرفاً',
             },
             {
-              id: 'manners',
-              title: 'آداب وأذكار 🌟',
-              desc: 'أذكار اليوم والسلوكيات الإسلامية اليومية',
-              badge: 'نقاط ومكافآت',
-              bg: 'bg-teal-50 border-teal-200 text-teal-800 hover:border-teal-400',
-              icon: <Heart size={32} className="text-teal-600" />
+              id: 'manners' as KidsTab,
+              title: 'آداب وأذكار',
+              desc: 'الأذكار اليومية والسلوكيات الإسلامية الجميلة',
+              icon: Heart,
+              iconClass: 'bg-[#fbf7ec] text-[#a97a2b] border border-[#ead49f]',
+              meta: 'نقاط ومكافآت',
             },
             {
-              id: 'quiz',
-              title: 'مسابقة البطل 🏆',
-              desc: 'أسئلة تفاعلية ومؤثرات صوتية مبهجة',
-              badge: 'تحدي ونجوم',
-              bg: 'bg-indigo-50 border-indigo-200 text-indigo-800 hover:border-indigo-400',
-              icon: <HelpCircle size={32} className="text-indigo-600" />
+              id: 'quiz' as KidsTab,
+              title: 'مسابقة البطل',
+              desc: 'أسئلة تفاعلية ممتعة مع مؤثرات صوتية',
+              icon: HelpCircle,
+              iconClass: 'bg-[#eef7f3] text-[#065f46] border border-[#d5ebe1]',
+              meta: 'تحدي ونجوم',
             },
             {
-              id: 'math',
-              title: 'سحر الأرقام 🔢',
-              desc: 'تمارين العد والأشكال الممتعة',
-              badge: 'ذكاء وحساب',
-              bg: 'bg-purple-50 border-purple-200 text-purple-800 hover:border-purple-400',
-              icon: <Calculator size={32} className="text-purple-600" />
+              id: 'math' as KidsTab,
+              title: 'سحر الأرقام',
+              desc: 'تعلم الأرقام وتمارين العد والأشكال',
+              icon: Calculator,
+              iconClass: 'bg-[#efeee7] text-[#11201b] border border-[#e3e0d6]',
+              meta: 'ذكاء وحساب',
             },
             {
-              id: 'creative',
-              title: 'لوحة الإبداع 🎨',
-              desc: 'ارسم ولون بأجمل الألوان الحية',
-              badge: 'رسم حر',
-              bg: 'bg-orange-50 border-orange-200 text-orange-800 hover:border-orange-400',
-              icon: <Pencil size={32} className="text-orange-600" />
-            }
-          ].map(item => (
-            <motion.div
-              key={item.id}
-              whileHover={{ scale: 1.02, y: -4 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setActiveTab(item.id as KidsTab)}
-              className={`${item.bg} border-2 sm:border-4 rounded-2xl sm:rounded-3xl p-4 sm:p-6 cursor-pointer text-right flex flex-col justify-between shadow-xs hover:shadow-xl transition-all min-h-[150px] sm:min-h-[175px]`}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="p-2 sm:p-2.5 bg-white rounded-xl shadow-xs">
-                    {item.icon}
+              id: 'creative' as KidsTab,
+              title: 'لوحة الإبداع',
+              desc: 'مساحة رسم وتلوين حرة بألوان جميلة',
+              icon: Pencil,
+              iconClass: 'bg-[#fbf7ec] text-[#875e20] border border-[#ead49f]',
+              meta: 'رسم حر',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                type="button"
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className="text-start bg-white border border-[#e3e0d6] hover:border-[#065f46]/50 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 transition-colors touch-press cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-3.5">
+                    <div
+                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 ${item.iconClass}`}
+                    >
+                      <Icon size={20} />
+                    </div>
+                    <span className="hidden sm:inline text-[11px] text-[#65756f] font-medium">
+                      {item.meta}
+                    </span>
                   </div>
-                  <span className="text-[10px] sm:text-xs font-bold bg-white/80 px-2 py-0.5 rounded-full">
-                    {item.badge}
-                  </span>
+                  <h3 className="text-sm sm:text-base font-extrabold text-[#11201b] mb-1 leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-[#43534d] leading-relaxed line-clamp-2">
+                    {item.desc}
+                  </p>
                 </div>
-                <h3 className="text-base sm:text-xl font-black mb-1">{item.title}</h3>
-                <p className="text-[11px] sm:text-xs font-medium opacity-80 line-clamp-2 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
 
-              <div className="mt-3 flex items-center justify-between text-xs font-bold pt-2 border-t border-black/5">
-                <span>هيا نبدأ</span>
-                <ArrowRight size={14} className="rotate-180" />
-              </div>
-            </motion.div>
-          ))}
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#efeee7] text-[11px] sm:text-xs font-bold text-[#065f46]">
+                  <span>هيا نبدأ</span>
+                  <ChevronLeft size={14} className="shrink-0" />
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Quick Showcase: 2 Prophet Stories Highlights */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border-2 sm:border-4 border-slate-100 shadow-lg">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base sm:text-xl font-black text-slate-800 flex items-center gap-2">
-            <BookOpen className="text-emerald-600" size={22} />
-            <span>من قصص الأنبياء المباركة (استماع بالصوت)</span>
+      {/* Prophet Highlights */}
+      <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#e3e0d6] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base sm:text-lg font-extrabold text-[#11201b] flex items-center gap-2">
+            <BookOpen className="text-[#065f46]" size={20} />
+            <span>مختارات من قصص الأنبياء</span>
           </h3>
-          <button 
-            onClick={() => setActiveTab('prophets')} 
-            className="text-emerald-700 font-bold text-xs sm:text-sm hover:underline"
+          <button
+            type="button"
+            onClick={() => setActiveTab('prophets')}
+            className="text-[#065f46] font-bold text-xs sm:text-sm hover:underline cursor-pointer"
           >
-            مشاهدة جميع القصص ({PROPHET_STORIES.length})
+            كل القصص ({PROPHET_STORIES.length})
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          {PROPHET_STORIES.slice(0, 2).map(pStory => (
-            <motion.div
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {PROPHET_STORIES.slice(0, 2).map((pStory) => (
+            <button
+              type="button"
               key={pStory.id}
-              whileHover={{ scale: 1.01 }}
               onClick={() => setActiveStory({ data: pStory, type: 'prophet' })}
-              className={`p-4 sm:p-5 rounded-2xl bg-gradient-to-r ${pStory.color} text-white cursor-pointer shadow-md flex items-center justify-between gap-4`}
+              className={`text-start p-4 sm:p-5 rounded-2xl bg-gradient-to-l ${pStory.color} text-white flex items-center justify-between gap-4 touch-press cursor-pointer`}
             >
               <div className="min-w-0">
-                <span className="bg-white/20 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold mb-1.5 inline-block">
-                  {pStory.badge}
-                </span>
-                <h4 className="text-sm sm:text-lg font-black truncate">{pStory.title}</h4>
-                <p className="text-[11px] sm:text-xs text-white/80 line-clamp-1 mt-1 font-medium">
-                  {pStory.summary}
-                </p>
+                <p className="text-[11px] font-semibold text-white/85 mb-1">{pStory.badge}</p>
+                <h4 className="text-sm sm:text-base font-extrabold truncate">{pStory.title}</h4>
+                <p className="text-xs text-white/80 line-clamp-1 mt-1">{pStory.summary}</p>
               </div>
-
-              <div className="w-10 h-10 rounded-full bg-white text-slate-900 flex items-center justify-center shrink-0 shadow-md">
-                <Volume2 size={20} className="text-emerald-700" />
+              <div className="w-10 h-10 rounded-xl bg-white text-[#064e3b] flex items-center justify-center shrink-0">
+                <Volume2 size={19} />
               </div>
-            </motion.div>
+            </button>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Badges & Trophies */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border-2 sm:border-4 border-slate-100 shadow-lg">
-        <h2 className="text-base sm:text-xl font-black text-slate-800 mb-4 flex items-center gap-2">
-          <Trophy className="text-amber-500" size={22} />
+      {/* Badges */}
+      <section className="bg-white rounded-2xl p-5 sm:p-6 border border-[#e3e0d6]">
+        <h2 className="text-base sm:text-lg font-extrabold text-[#11201b] mb-4 flex items-center gap-2">
+          <Trophy className="text-[#c5943c]" size={20} />
           <span>لوحة الأوسمة والإنجازات</span>
         </h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {[
             { id: 'first_step', label: 'بداية البطل', icon: '🌟', earned: true },
             { id: 'prophet_listener', label: 'مستمع الأنبياء', icon: '🕋', earned: points >= 200 },
@@ -395,481 +400,455 @@ export default function KidsPage() {
             { id: 'alphabet_star', label: 'فصيح اللسان', icon: '🚂', earned: points >= 300 },
             { id: 'dhikr_keeper', label: 'حافظ الأذكار', icon: '📿', earned: points >= 350 },
             { id: 'quiz_champion', label: 'بطل المسابقات', icon: '👑', earned: points >= 400 },
-          ].map(b => (
-            <div 
-              key={b.id} 
-              className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border-2 transition-all ${
-                b.earned ? 'border-amber-400 bg-amber-50/80 shadow-xs' : 'border-slate-100 bg-slate-50 opacity-40 grayscale'
+          ].map((b) => (
+            <div
+              key={b.id}
+              className={`flex flex-col items-center justify-center gap-1 p-3.5 rounded-2xl border text-center ${
+                b.earned
+                  ? 'border-[#d9b66a] bg-[#fbf7ec]'
+                  : 'border-[#e3e0d6] bg-[#f7f6f1] opacity-45 grayscale'
               }`}
             >
-              <span className="text-3xl">{b.icon}</span>
-              <span className="font-bold text-center text-xs text-slate-800">{b.label}</span>
-              <span className="text-[10px] text-amber-700 font-bold">{b.earned ? 'تم الإنجاز' : 'قريباً'}</span>
+              <span className="text-2xl">{b.icon}</span>
+              <span className="font-bold text-xs text-[#11201b]">{b.label}</span>
+              <span className="text-[10px] text-[#875e20] font-semibold">
+                {b.earned ? 'مكتسب' : 'قريباً'}
+              </span>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Curated YouTube Channels for Muslim Children */}
-      <div className="bg-slate-900 rounded-2xl sm:rounded-[2.5rem] p-5 sm:p-8 text-white relative overflow-hidden shadow-2xl">
-        <div className="absolute top-0 left-0 w-64 h-64 bg-red-600/20 rounded-full blur-3xl -ml-32 -mt-32"></div>
-        <div className="relative z-10">
-          <h2 className="text-base sm:text-2xl font-black mb-4 flex items-center gap-2">
-            <Youtube className="text-red-500" size={24} />
-            <span>قنوات يوتيوب إسلامية وتربوية موثوقة للأطفال 📺</span>
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {[
-              { name: 'عدنان معلم القرآن', desc: 'تطبيق موجه للأطفال لتعليم سور القرآن والأذكار وحروف الهجاء.', url: 'https://www.youtube.com/@adnanquran', icon: '📖' },
-              { name: 'تعلم مع زكريا', desc: 'تعليم الأطفال الحروف والقراءة، والوضوء والصلاة والسور القصيرة.', url: 'https://www.youtube.com/c/Learnwithzakaria', icon: '🕌' },
-              { name: 'سراج التعليمي', desc: 'مغامرات راشد ونورة في استكشاف الحروف العربية والقيم الإسلامية.', url: 'https://www.youtube.com/@SirajShow', icon: '⭐' },
-              { name: 'طيور بيبي الإسلامية', desc: 'أناشيد هادفة بدون إيقاع لتعليم الآداب والأخلاق وأسماء الحيوانات.', url: 'https://www.youtube.com/user/toyoraljannah', icon: '🕊️' },
-            ].map(channel => (
-              <motion.div
-                key={channel.name}
-                whileHover={{ scale: 1.02, y: -2 }}
-                onClick={() => window.open(channel.url, '_blank')}
-                className="bg-white/10 backdrop-blur-md border border-white/20 p-3.5 sm:p-5 rounded-2xl cursor-pointer hover:bg-white/20 transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl mb-2.5">
-                    {channel.icon}
-                  </div>
-                  <h3 className="text-xs sm:text-base font-bold text-white mb-1">{channel.name}</h3>
-                  <p className="text-white/70 text-[11px] leading-relaxed line-clamp-2 pb-2">{channel.desc}</p>
-                </div>
-                <div className="mt-auto flex items-center gap-1 text-white font-bold text-[11px] bg-red-600/90 w-max px-2.5 py-1 rounded-xl">
-                  <span>زيارة القناة</span>
-                  <ExternalLink size={12} />
-                </div>
-              </motion.div>
-            ))}
-          </div>
+      {/* Curated Islamic YouTube Channels */}
+      <section className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-7 text-white border border-[#065f46]/50 space-y-4">
+        <h2 className="text-base sm:text-xl font-extrabold flex items-center gap-2">
+          <Youtube className="text-[#ead49f]" size={22} />
+          <span>قنوات إسلامية وتربوية موثوقة للأطفال</span>
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          {[
+            {
+              name: 'عدنان معلم القرآن',
+              desc: 'تعليم سور القرآن والأذكار وحروف الهجاء للصغار.',
+              url: 'https://www.youtube.com/@adnanquran',
+            },
+            {
+              name: 'تعلم مع زكريا',
+              desc: 'الحروف والقراءة والوضوء والصلاة والسور القصيرة.',
+              url: 'https://www.youtube.com/c/Learnwithzakaria',
+            },
+            {
+              name: 'سراج التعليمي',
+              desc: 'مغامرات هادفة لاستكشاف الحروف والقيم الإسلامية.',
+              url: 'https://www.youtube.com/@SirajShow',
+            },
+            {
+              name: 'طيور بيبي الإسلامية',
+              desc: 'أناشيد هادفة لتعليم الآداب والأخلاق.',
+              url: 'https://www.youtube.com/user/toyoraljannah',
+            },
+          ].map((channel) => (
+            <a
+              key={channel.name}
+              href={channel.url}
+              target="_blank"
+              rel="noreferrer"
+              className="bg-white/10 hover:bg-white/16 border border-white/15 p-4 rounded-2xl flex flex-col justify-between gap-3 transition-colors"
+            >
+              <div>
+                <h3 className="text-sm font-bold text-white mb-1">{channel.name}</h3>
+                <p className="text-emerald-100/75 text-xs leading-relaxed">{channel.desc}</p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[#ead49f] text-xs font-bold">
+                <span>زيارة القناة</span>
+                <ExternalLink size={12} />
+              </span>
+            </a>
+          ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 
-  // -------------------------------------------------------------
-  // Render Prophets Stories (NO PORTRAITS/IMAGES - Strict Islamic compliance)
-  // -------------------------------------------------------------
+  // Prophets Stories (No portraits — strict Islamic compliance)
   const renderProphets = () => (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-400" dir="rtl">
-      {/* Banner */}
-      <div className="bg-gradient-to-r from-emerald-800 via-teal-800 to-indigo-950 rounded-3xl sm:rounded-[3rem] p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
-        <div className="relative z-10 flex-1">
-          <div className="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 border border-amber-300/30 px-3 py-1 rounded-full text-xs font-bold mb-3">
-            <ShieldCheck size={16} />
-            <span>قصص الأنبياء عليهم الصلاة والسلام (بدون صور)</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-black mb-2">
-            مكتبة قصص الأنبياء الصوتية 🕋
-          </h2>
-          <p className="text-emerald-100 text-xs sm:text-base font-medium leading-relaxed">
-            استمع لأجمل قصص أنبياء الله بصوت دافئ يروي لك الحكاية كأن شخصاً حقيقياً يحكيها، وتعرف على الصبر والشجاعة وحسن الخلق.
+    <div className="space-y-5" dir="rtl">
+      <section className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white border border-[#065f46]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-xl">
+          <p className="text-xs font-medium text-[#ead49f] inline-flex items-center gap-1.5">
+            <ShieldCheck size={14} />
+            <span>قصص الأنبياء عليهم السلام · استماع صوتي دون صور</span>
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold">مكتبة قصص الأنبياء الصوتية</h2>
+          <p className="text-emerald-100/80 text-xs sm:text-sm leading-relaxed">
+            استمع لأجمل قصص أنبياء الله بصوت هادئ وتعلم معاني الصبر والشجاعة وحسن الخلق.
           </p>
         </div>
-
-        <div className="bg-white/10 backdrop-blur-md px-5 py-4 rounded-2xl border border-white/20 text-center shrink-0">
-          <div className="text-2xl sm:text-3xl font-black text-amber-300 mb-0.5">١٠ قصص</div>
-          <div className="text-xs text-white/90 font-bold">بأصوات الراوي الذكي</div>
+        <div className="bg-white/10 border border-white/15 px-5 py-3 rounded-2xl text-center shrink-0 self-start sm:self-center">
+          <div className="text-2xl font-extrabold text-[#ead49f] tabular-nums">
+            {PROPHET_STORIES.length}
+          </div>
+          <div className="text-xs text-emerald-100/85">قصص مباركة</div>
         </div>
-      </div>
+      </section>
 
-      {/* Grid of Prophets Stories: 2-by-2 on mobile */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
-        {PROPHET_STORIES.map(pStory => (
-          <motion.div
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {PROPHET_STORIES.map((pStory) => (
+          <button
+            type="button"
             key={pStory.id}
-            whileHover={{ scale: 1.02, y: -4 }}
-            whileTap={{ scale: 0.98 }}
             onClick={() => {
               setActiveStory({ data: pStory, type: 'prophet' });
               addXP(15);
             }}
-            className="group cursor-pointer"
+            className={`text-start bg-gradient-to-l ${pStory.color} rounded-2xl p-5 text-white flex flex-col justify-between gap-4 touch-press cursor-pointer border border-black/5`}
           >
-            <div className={`bg-gradient-to-br ${pStory.color} rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white h-56 sm:h-64 flex flex-col justify-between relative overflow-hidden shadow-md hover:shadow-2xl border-2 sm:border-4 border-white/20 transition-all`}>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black">
-                    {pStory.badge}
-                  </span>
-                  <span className="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black">
-                    {pStory.surah}
-                  </span>
-                </div>
-
-                <h3 className="text-sm sm:text-xl font-black leading-snug mb-1 line-clamp-2">
-                  {pStory.title}
-                </h3>
-
-                <p className="text-white/80 text-[10px] sm:text-xs font-medium line-clamp-2 leading-relaxed">
-                  {pStory.summary}
-                </p>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white/90">
+                <span>{pStory.badge}</span>
+                <span>{pStory.surah}</span>
               </div>
-
-              {/* Quranic Ayah snippet */}
-              <div className="bg-black/25 backdrop-blur-sm p-2 sm:p-2.5 rounded-xl border border-white/10 text-[10px] sm:text-xs text-amber-200 font-serif truncate">
-                ﴿ {pStory.ayah} ﴾
-              </div>
-
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] font-bold text-white/90 flex items-center gap-1">
-                  <Volume2 size={14} className="text-amber-300" />
-                  <span>احكِ لي القصة</span>
-                </span>
-                <span className="bg-white text-slate-900 px-3 py-1 rounded-xl text-[10px] sm:text-xs font-black shadow-xs">
-                  بدء الاستماع 🎙️
-                </span>
-              </div>
+              <h3 className="text-base sm:text-lg font-extrabold leading-snug">{pStory.title}</h3>
+              <p className="text-white/85 text-xs sm:text-sm leading-relaxed">{pStory.summary}</p>
             </div>
-          </motion.div>
+
+            <div className="bg-black/20 p-3 rounded-xl text-xs text-amber-100 leading-relaxed">
+              ﴿ {pStory.ayah} ﴾
+            </div>
+
+            <div className="flex items-center justify-between pt-1 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5">
+                <Volume2 size={15} />
+                <span>احكِ لي القصة</span>
+              </span>
+              <span className="bg-white text-[#11201b] px-3 py-1.5 rounded-lg">بدء الاستماع</span>
+            </div>
+          </button>
         ))}
       </div>
     </div>
   );
 
-  // -------------------------------------------------------------
-  // Render Quranic Animals Stories
-  // -------------------------------------------------------------
+  // Quranic Animals Stories
   const renderAnimals = () => (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-400" dir="rtl">
-      {/* Banner */}
-      <div className="bg-gradient-to-r from-amber-600 via-orange-600 to-amber-800 rounded-3xl sm:rounded-[3rem] p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
-        <div className="relative z-10 flex-1">
-          <div className="inline-flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-xs font-bold mb-3">
-            <BookOpen size={16} />
+    <div className="space-y-5" dir="rtl">
+      <section className="bg-[#875e20] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-xl">
+          <p className="text-xs font-medium text-[#f5ebd1] inline-flex items-center gap-1.5">
+            <BookOpen size={14} />
             <span>عجائب مخلوقات الله في الذكر الحكيم</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-black mb-2">
-            قصص الحيوانات في القرآن الكريم 🪶
-          </h2>
-          <p className="text-amber-100 text-xs sm:text-base font-medium leading-relaxed">
-            تعرف على نملة سليمان الحكيمة، وهدهده الأمين، وحوت يونس، وفيل أبرهة، وناقة صالح، واستمع لمغامراتهم مع الراوي الصوتي.
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold">قصص الحيوانات في القرآن الكريم</h2>
+          <p className="text-amber-50/90 text-xs sm:text-sm leading-relaxed">
+            تعرف على نملة سليمان وهدهده وحوت يونس وفيل أبرهة وناقة صالح بالصوت التفاعلي.
           </p>
         </div>
-
-        <div className="bg-white/15 backdrop-blur-md px-5 py-4 rounded-2xl border border-white/25 text-center shrink-0">
-          <div className="text-2xl sm:text-3xl font-black text-amber-200 mb-0.5">١٠ حكايات</div>
-          <div className="text-xs text-white/90 font-bold">بصوت الراوي التفاعلي</div>
+        <div className="bg-white/15 border border-white/20 px-5 py-3 rounded-2xl text-center shrink-0 self-start sm:self-center">
+          <div className="text-2xl font-extrabold tabular-nums">{QURAN_ANIMAL_STORIES.length}</div>
+          <div className="text-xs text-amber-50">حكايات صوتية</div>
         </div>
-      </div>
+      </section>
 
-      {/* Grid of Animal Stories: 2-by-2 on mobile */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
-        {QURAN_ANIMAL_STORIES.map(aStory => (
-          <motion.div
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {QURAN_ANIMAL_STORIES.map((aStory) => (
+          <button
+            type="button"
             key={aStory.id}
-            whileHover={{ scale: 1.02, y: -4 }}
-            whileTap={{ scale: 0.98 }}
             onClick={() => {
               setActiveStory({ data: aStory, type: 'animal' });
               addXP(15);
             }}
-            className="group cursor-pointer"
+            className={`text-start bg-gradient-to-l ${aStory.color} rounded-2xl p-5 text-white flex flex-col justify-between gap-4 touch-press cursor-pointer border border-black/5`}
           >
-            <div className={`bg-gradient-to-br ${aStory.color} rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white h-56 sm:h-64 flex flex-col justify-between relative overflow-hidden shadow-md hover:shadow-2xl border-2 sm:border-4 border-white/20 transition-all`}>
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-3xl sm:text-4xl">{aStory.icon}</span>
-                  <span className="bg-black/25 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black text-amber-200">
-                    {aStory.surah}
-                  </span>
-                </div>
-
-                <h3 className="text-sm sm:text-xl font-black leading-snug mb-1 line-clamp-2">
-                  {aStory.title}
-                </h3>
-
-                <p className="text-white/80 text-[10px] sm:text-xs font-medium line-clamp-2 leading-relaxed">
-                  {aStory.summary}
-                </p>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-3xl">{aStory.icon}</span>
+                <span className="text-xs font-semibold text-white/90">{aStory.surah}</span>
               </div>
-
-              {/* Moral snippet */}
-              <div className="bg-black/25 backdrop-blur-sm p-2 sm:p-2.5 rounded-xl border border-white/10 text-[10px] sm:text-xs text-amber-100 truncate">
-                💡 العبرة: {aStory.moral}
-              </div>
-
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] font-bold text-white/90 flex items-center gap-1">
-                  <Volume2 size={14} className="text-amber-300" />
-                  <span>استماع وتفاعل</span>
-                </span>
-                <span className="bg-white text-slate-900 px-3 py-1 rounded-xl text-[10px] sm:text-xs font-black shadow-xs">
-                  تشغيل 🎙️
-                </span>
-              </div>
+              <h3 className="text-base sm:text-lg font-extrabold leading-snug">{aStory.title}</h3>
+              <p className="text-white/85 text-xs sm:text-sm leading-relaxed">{aStory.summary}</p>
             </div>
-          </motion.div>
+
+            <div className="bg-black/20 p-3 rounded-xl text-xs text-amber-50 leading-relaxed">
+              العبرة: {aStory.moral}
+            </div>
+
+            <div className="flex items-center justify-between pt-1 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5">
+                <Volume2 size={15} />
+                <span>استماع وتفاعل</span>
+              </span>
+              <span className="bg-white text-[#11201b] px-3 py-1.5 rounded-lg">تشغيل</span>
+            </div>
+          </button>
         ))}
       </div>
     </div>
   );
 
-  // -------------------------------------------------------------
-  // Render Math Content
-  // -------------------------------------------------------------
+  // Math Section
   const renderMathContent = () => (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-400" dir="rtl">
-      <div className="bg-white rounded-3xl sm:rounded-[3rem] p-5 sm:p-10 border-4 border-sky-100 shadow-xl text-center">
-        <h2 className="text-2xl sm:text-4xl font-black text-sky-600 mb-6 flex items-center justify-center gap-3">
-          <Calculator size={36} /> سحر الأرقام الممتع 🔢
-        </h2>
-        
-        <div className="space-y-6">
-          <div className="bg-amber-50 p-4 sm:p-8 rounded-2xl sm:rounded-3xl border-2 border-amber-200 text-right">
-            <h3 className="text-base sm:text-2xl font-bold text-amber-800 mb-4 text-center">
-              تعلم الأرقام من 0 إلى 10 🔢
-            </h3>
-            {/* 2-by-2 paired grid on mobile, multi-cols on tablet/desktop */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-11 gap-2.5 sm:gap-3">
-               {arabicNumbers.map((num) => (
-                 <motion.button 
-                   key={num.n}
-                   whileHover={{ scale: 1.08 }}
-                   whileTap={{ scale: 0.95 }}
-                   onClick={() => {
-                     kidsSound.playNote(300 + num.n * 50, 'sine', 0.3);
-                     addXP(5);
-                     speakArabicText(`${num.n} ... ${num.word}`);
-                   }}
-                   className="bg-white p-3 sm:p-4 rounded-2xl border-2 border-amber-100 flex flex-col items-center justify-center gap-1 hover:border-amber-400 transition shadow-xs group"
-                 >
-                   <span className="text-2xl sm:text-3xl font-black text-amber-600">{num.n}</span>
-                   <span className="text-xs font-bold text-amber-800">{num.word}</span>
-                   <span className="text-xl group-hover:scale-125 transition-transform">{num.icon}</span>
-                 </motion.button>
-               ))}
+    <div className="space-y-5" dir="rtl">
+      <section className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#e3e0d6] space-y-6">
+        <div className="text-center">
+          <h2 className="text-xl sm:text-3xl font-extrabold text-[#11201b] inline-flex items-center gap-2.5">
+            <Calculator size={26} className="text-[#065f46]" />
+            <span>سحر الأرقام الممتع</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-[#65756f] mt-1">
+            اضغط على أي رقم للاستماع إليه وكسب النقاط
+          </p>
+        </div>
+
+        <div className="bg-[#fbf7ec] p-4 sm:p-6 rounded-2xl border border-[#ead49f]">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-11 gap-2">
+            {arabicNumbers.map((num) => (
+              <button
+                type="button"
+                key={num.n}
+                onClick={() => {
+                  kidsSound.playNote(300 + num.n * 50, 'sine', 0.3);
+                  addXP(5);
+                  speakArabicText(`${num.n} ... ${num.word}`);
+                }}
+                className="bg-white p-3 rounded-xl border border-[#e3e0d6] hover:border-[#c5943c] flex flex-col items-center justify-center gap-1 transition-colors touch-press cursor-pointer"
+              >
+                <span className="text-2xl font-extrabold text-[#875e20] tabular-nums">{num.n}</span>
+                <span className="text-[11px] font-bold text-[#43534d]">{num.word}</span>
+                <span className="text-base">{num.icon}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="max-w-xl mx-auto bg-[#eef7f3] p-5 sm:p-8 rounded-2xl border border-[#d5ebe1] text-center space-y-5">
+          <h3 className="text-lg sm:text-xl font-extrabold text-[#064e3b]">
+            {currentExercise.title}
+          </h3>
+
+          {currentExercise.type === 'count' && (
+            <div className="flex flex-wrap justify-center gap-3 min-h-[84px] items-center bg-white p-4 rounded-xl border border-[#d5ebe1]">
+              {currentExercise.items?.map((item, i) => (
+                <span key={i} className="text-4xl sm:text-5xl">
+                  {item}
+                </span>
+              ))}
             </div>
+          )}
+
+          {currentExercise.type === 'shape' && (
+            <div className="grid grid-cols-3 gap-2.5">
+              {currentExercise.options?.map((opt: any, i: number) => (
+                <div
+                  key={i}
+                  className="bg-white p-4 rounded-xl flex flex-col items-center gap-1.5 border border-[#d5ebe1]"
+                >
+                  <span className="text-4xl">{opt.icon}</span>
+                  <span className="text-xs font-bold text-[#064e3b]">{opt.name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex justify-center gap-2.5 flex-wrap">
+            {currentExercise.options?.map((opt: any, i: number) => {
+              const val = typeof opt === 'object' ? opt.name : opt;
+              const label = typeof opt === 'object' ? opt.icon : opt;
+              return (
+                <button
+                  type="button"
+                  key={i}
+                  onClick={() => handleMathAnswer(val)}
+                  className="min-w-[68px] min-h-[56px] px-5 rounded-xl bg-white border-2 border-[#7abca3] hover:border-[#064e3b] text-2xl font-extrabold text-[#064e3b] transition-colors touch-press cursor-pointer"
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+
+  // Creative Board
+  const renderCreativeBoard = () => (
+    <div className="space-y-4" dir="rtl">
+      <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-[#e3e0d6] space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#11201b]">لوحة الإبداع والرسم</h2>
+            <p className="text-[#65756f] text-xs sm:text-sm">ارسم الحروف ولون بأجمل الألوان</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              clearCanvas();
+              addXP(10);
+            }}
+            className="min-h-[42px] bg-[#efeee7] hover:bg-[#e3e0d6] text-[#11201b] px-5 rounded-xl font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <Eraser size={17} />
+            <span>مسح اللوحة</span>
+          </button>
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-4">
+          <div className="flex-1 bg-[#fdfcf9] rounded-2xl overflow-hidden border border-[#e3e0d6] h-[320px] sm:h-[420px] relative">
+            <canvas
+              ref={canvasRef}
+              width={1000}
+              height={700}
+              onMouseDown={startDrawing}
+              onMouseMove={draw}
+              onMouseUp={() => setIsDrawing(false)}
+              onMouseOut={() => setIsDrawing(false)}
+              onTouchStart={startDrawing}
+              onTouchMove={draw}
+              onTouchEnd={() => setIsDrawing(false)}
+              className="w-full h-full cursor-crosshair touch-none"
+            />
           </div>
 
-          {/* Current Math Exercise Card */}
-          <div className="max-w-2xl mx-auto w-full">
-            <div className={`bg-indigo-50 p-6 sm:p-10 rounded-3xl border-4 border-indigo-200 shadow-xl text-center`}>
-              <h3 className="text-lg sm:text-2xl font-black text-indigo-900 mb-6">
-                {currentExercise.title}
-              </h3>
+          <div className="w-full lg:w-20 bg-[#f7f6f1] border border-[#e3e0d6] rounded-2xl p-3 flex flex-row lg:flex-col gap-2.5 justify-center items-center overflow-x-auto">
+            {[
+              '#064e3b',
+              '#c5943c',
+              '#0f766e',
+              '#be123c',
+              '#1d4ed8',
+              '#1e293b',
+              '#7c3aed',
+              '#ea580c',
+            ].map((c) => (
+              <button
+                type="button"
+                key={c}
+                aria-label={`اختر اللون ${c}`}
+                onClick={() => {
+                  setDrawingColor(c);
+                  kidsSound.playNote(400, 'sine', 0.1);
+                }}
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 transition-transform shrink-0 cursor-pointer ${
+                  drawingColor === c ? 'scale-115 border-[#11201b] ring-2 ring-[#d9b66a]' : 'border-white'
+                }`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 
-              {currentExercise.type === 'count' && (
-                <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-8 min-h-[90px] items-center bg-white/60 p-4 sm:p-6 rounded-2xl shadow-inner">
-                  {currentExercise.items?.map((item, i) => (
-                    <motion.div 
-                      key={i}
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="text-4xl sm:text-6xl drop-shadow-md"
-                    >
-                      {item}
-                    </motion.div>
-                  ))}
-                </div>
-              )}
+  // Parent Portal
+  const renderParentView = () => (
+    <div className="max-w-4xl mx-auto space-y-5 text-start" dir="rtl">
+      <section className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#e3e0d6] space-y-6">
+        <div className="flex items-center gap-3 pb-4 border-b border-[#efeee7]">
+          <div className="w-10 h-10 rounded-xl bg-[#eef7f3] text-[#064e3b] flex items-center justify-center">
+            <User size={20} />
+          </div>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#11201b]">بوابة الآباء والمعلمين</h2>
+            <p className="text-xs text-[#65756f]">متابعة تفاعل الطفل ومحتوى واحة البراعم</p>
+          </div>
+        </div>
 
-              {currentExercise.type === 'shape' && (
-                <div className="grid grid-cols-3 gap-3 mb-8">
-                   {currentExercise.options?.map((opt: any, i: number) => (
-                     <div key={i} className="bg-white p-4 rounded-2xl flex flex-col items-center gap-2 border-2 border-indigo-100">
-                        <span className="text-4xl sm:text-6xl">{opt.icon}</span>
-                        <span className="text-xs sm:text-sm font-bold text-indigo-800">{opt.name}</span>
-                     </div>
-                   ))}
-                </div>
-              )}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="bg-[#eef7f3] p-5 rounded-2xl border border-[#d5ebe1] text-center">
+            <div className="text-[#064e3b] font-extrabold text-3xl tabular-nums mb-1">{points}</div>
+            <div className="text-[#065f46] font-bold text-xs">نقاط XP الكلية</div>
+          </div>
+          <div className="bg-[#fbf7ec] p-5 rounded-2xl border border-[#ead49f] text-center">
+            <div className="text-[#875e20] font-extrabold text-3xl tabular-nums mb-1">
+              {PROPHET_STORIES.length}
+            </div>
+            <div className="text-[#875e20] font-bold text-xs">قصص أنبياء متاحة</div>
+          </div>
+          <div className="bg-[#f7f6f1] p-5 rounded-2xl border border-[#e3e0d6] text-center">
+            <div className="text-[#11201b] font-extrabold text-3xl tabular-nums mb-1">28</div>
+            <div className="text-[#43534d] font-bold text-xs">حرفاً عربياً بنشيدها</div>
+          </div>
+        </div>
 
-              <div className="flex justify-center gap-3 flex-wrap">
-                {currentExercise.options?.map((opt: any, i: number) => {
-                  const val = typeof opt === 'object' ? opt.name : opt;
-                  const label = typeof opt === 'object' ? opt.icon : opt;
-                  return (
-                    <motion.button 
-                      key={i}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => handleMathAnswer(val)}
-                      className="min-w-[70px] sm:min-w-[90px] py-3.5 sm:py-5 px-6 sm:px-8 rounded-2xl bg-white border-2 sm:border-4 border-indigo-200 text-2xl sm:text-3xl font-black text-indigo-700 hover:border-indigo-400 transition shadow-md"
-                    >
-                      {label}
-                    </motion.button>
-                  );
-                })}
+        <div className="space-y-4">
+          <h3 className="text-base sm:text-lg font-extrabold text-[#11201b]">
+            توزيع المحتوى التعليمي
+          </h3>
+          {[
+            { label: 'قصص الأنبياء والقرآن', val: 92, color: 'bg-[#064e3b]' },
+            { label: 'الحروف العربية وأناشيدها', val: 88, color: 'bg-[#0f766e]' },
+            { label: 'الآداب والأذكار اليومية', val: 80, color: 'bg-[#c5943c]' },
+            { label: 'السور القرآنية القصيرة', val: 85, color: 'bg-[#267d62]' },
+            { label: 'الرياضيات والإبداع', val: 75, color: 'bg-[#875e20]' },
+          ].map((skill) => (
+            <div key={skill.label} className="space-y-1.5">
+              <div className="flex justify-between font-bold text-[#43534d] text-xs sm:text-sm">
+                <span>{skill.label}</span>
+                <span className="tabular-nums">{skill.val}%</span>
+              </div>
+              <div className="h-2.5 bg-[#efeee7] rounded-full overflow-hidden">
+                <div className={`h-full ${skill.color}`} style={{ width: `${skill.val}%` }} />
               </div>
             </div>
-          </div>
+          ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 
-  // -------------------------------------------------------------
-  // Render Creative Board
-  // -------------------------------------------------------------
-  const renderCreativeBoard = () => (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-400" dir="rtl">
-       <div className="bg-white rounded-3xl sm:rounded-[3rem] p-4 sm:p-8 border-4 border-amber-100 shadow-xl">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
-            <div>
-              <h2 className="text-xl sm:text-3xl font-black text-amber-600">لوحة الإبداع والرسومات 🎨</h2>
-              <p className="text-slate-500 text-xs sm:text-sm">ارسم الحروف، اكتب، ولون بأجمل الألوان يا فنان!</p>
-            </div>
-            <button 
-              onClick={() => {
-                clearCanvas();
-                addXP(10);
-              }}
-              className="bg-amber-500 text-white px-6 py-3 rounded-2xl font-black text-xs sm:text-sm hover:bg-amber-600 transition flex items-center gap-2 shadow-md"
-            >
-              <Eraser size={18} /> 
-              <span>مسح اللوحة</span>
-            </button>
-          </div>
-
-          <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-             <div className="flex-1 bg-slate-100 rounded-3xl overflow-hidden border-4 sm:border-8 border-white p-1 shadow-inner h-[350px] sm:h-[450px] relative">
-               <canvas 
-                 ref={canvasRef}
-                 width={1000}
-                 height={700}
-                 onMouseDown={startDrawing}
-                 onMouseMove={draw}
-                 onMouseUp={() => setIsDrawing(false)}
-                 onMouseOut={() => setIsDrawing(false)}
-                 onTouchStart={startDrawing}
-                 onTouchMove={draw}
-                 onTouchEnd={() => setIsDrawing(false)}
-                 className="w-full h-full cursor-crosshair touch-none"
-               />
-               <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-5 select-none">
-                  <span className="text-[140px] sm:text-[240px] font-black">🎨</span>
-               </div>
-             </div>
-
-             <div className="w-full lg:w-44 bg-slate-50 rounded-3xl p-4 flex flex-row lg:flex-col gap-3 justify-center items-center shadow-inner overflow-x-auto">
-                {["#f43f5e", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#1e293b", "#ec4899", "#06b6d4"].map(c => (
-                  <button 
-                    key={c}
-                    onClick={() => {
-                      setDrawingColor(c);
-                      kidsSound.playNote(400, 'sine', 0.1);
-                    }}
-                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full border-4 transition-all shadow-md shrink-0 ${
-                      drawingColor === c ? 'scale-125 border-white ring-4 ring-amber-400' : 'border-transparent'
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-             </div>
-          </div>
-       </div>
-    </div>
-  );
-
-  // -------------------------------------------------------------
-  // Render Parent Portal
-  // -------------------------------------------------------------
-  const renderParentView = () => (
-    <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 animate-in fade-in duration-400 text-right" dir="rtl">
-      <div className="bg-white rounded-3xl sm:rounded-[3rem] p-6 sm:p-10 border-4 border-slate-100 shadow-xl">
-        <h2 className="text-xl sm:text-3xl font-black text-slate-900 mb-6 border-b-2 border-indigo-50 pb-4 flex items-center gap-3">
-          <User className="text-indigo-600" /> 
-          <span>بوابة الآباء والمعلمين 🎓</span>
-        </h2>
-        
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-           <div className="bg-indigo-50 p-5 rounded-2xl border border-indigo-100 text-center">
-             <div className="text-indigo-600 font-black text-3xl sm:text-4xl mb-1">{points}</div>
-             <div className="text-indigo-900 font-bold text-xs sm:text-sm">نقاط XP الكلية</div>
-           </div>
-           <div className="bg-amber-50 p-5 rounded-2xl border border-amber-100 text-center">
-             <div className="text-amber-600 font-black text-3xl sm:text-4xl mb-1">١٠</div>
-             <div className="text-amber-900 font-bold text-xs sm:text-sm">قصص أنبياء مستمعة</div>
-           </div>
-           <div className="bg-emerald-50 p-5 rounded-2xl border border-emerald-100 text-center">
-             <div className="text-emerald-600 font-black text-3xl sm:text-4xl mb-1">٢٨</div>
-             <div className="text-emerald-900 font-bold text-xs sm:text-sm">حرفاً عربياً بنشيدها</div>
-           </div>
-        </div>
-
-        <h3 className="text-base sm:text-xl font-black text-slate-800 mb-4">تقرير التقدم حسب المهارة</h3>
-        <div className="space-y-4">
-           {[
-             { label: "قصص الأنبياء والقرآن", val: 92, color: "bg-emerald-500" },
-             { label: "الحروف العربية وأناشيدها", val: 88, color: "bg-rose-500" },
-             { label: "الآداب والأذكار اليومية", val: 80, color: "bg-teal-500" },
-             { label: "السور القرآنية القصيرة", val: 85, color: "bg-sky-500" },
-             { label: "الرياضيات والإبداع", val: 75, color: "bg-amber-500" }
-           ].map(skill => (
-             <div key={skill.label} className="space-y-1.5">
-                <div className="flex justify-between font-bold text-slate-700 text-xs sm:text-sm">
-                   <span>{skill.label}</span>
-                   <span>{skill.val}%</span>
-                </div>
-                <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
-                   <div 
-                    className={`h-full ${skill.color} transition-all duration-1000`} 
-                    style={{ width: `${skill.val}%` }}
-                   ></div>
-                </div>
-             </div>
-           ))}
-        </div>
-      </div>
-    </div>
-  );
+  const kidsTabs: { id: KidsTab; label: string }[] = [
+    { id: 'home', label: 'الرئيسية' },
+    { id: 'prophets', label: 'قصص الأنبياء' },
+    { id: 'animals', label: 'حيوانات القرآن' },
+    { id: 'arabic', label: 'الحروف' },
+    { id: 'manners', label: 'آداب وأذكار' },
+    { id: 'quiz', label: 'المسابقة' },
+    { id: 'math', label: 'الأرقام' },
+    { id: 'creative', label: 'الرسم' },
+    { id: 'parent', label: 'بوابة الأهل' },
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-4 pb-28 space-y-6 sm:space-y-8">
-      {/* Sticky Mobile-First Category Navigation Bar */}
-      <div className="sticky top-14 sm:top-16 z-30 py-2">
-        <div 
-          className="max-w-5xl mx-auto bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl p-1.5 shadow-lg flex items-center justify-between gap-1 overflow-x-auto hide-scrollbar"
+    <div className="max-w-7xl mx-auto pb-8 space-y-5">
+      {/* Category Navigation Bar */}
+      <div className="sticky top-14 lg:top-0 z-20 py-1.5 bg-[#f7f6f1]/92 backdrop-blur-md">
+        <div
+          className="bg-white border border-[#e3e0d6] rounded-2xl p-1 flex items-center gap-1 overflow-x-auto hide-scrollbar"
           dir="rtl"
         >
-           {[
-             { id: 'home', label: 'الرئيسية', icon: '🏠' },
-             { id: 'prophets', label: 'قصص الأنبياء', icon: '🕋' },
-             { id: 'animals', label: 'حيوانات القرآن', icon: '🪶' },
-             { id: 'arabic', label: 'أناشيد الحروف', icon: '🚂' },
-             { id: 'manners', label: 'آداب وأذكار', icon: '🌟' },
-             { id: 'quiz', label: 'مسابقة البطل', icon: '🏆' },
-             { id: 'math', label: 'الأرقام', icon: '🔢' },
-             { id: 'creative', label: 'الرسم', icon: '🎨' },
-             { id: 'parent', label: 'بوابة الأهل', icon: '🎓' }
-           ].map(tab => {
-             const isActive = activeTab === tab.id;
-             return (
-               <button
-                 key={tab.id}
-                 onClick={() => {
-                   setActiveTab(tab.id as KidsTab);
-                   kidsSound.playNote(480, 'sine', 0.1);
-                   stopTTS();
-                 }}
-                 className={`flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap transition-all ${
-                   isActive 
-                     ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30 scale-105' 
-                     : 'text-slate-700 hover:bg-slate-100'
-                 }`}
-               >
-                 <span>{tab.icon}</span>
-                 <span>{tab.label}</span>
-               </button>
-             );
-           })}
+          {kidsTabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                type="button"
+                key={tab.id}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  kidsSound.playNote(480, 'sine', 0.08);
+                  stopTTS();
+                }}
+                className={`min-h-[40px] px-3.5 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#064e3b] text-white'
+                    : 'text-[#43534d] hover:bg-[#efeee7] hover:text-[#11201b]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Main Tab View Transitions */}
       <AnimatePresence mode="wait">
         <motion.div
-           key={activeTab}
-           initial={{ opacity: 0, y: 15 }}
-           animate={{ opacity: 1, y: 0 }}
-           exit={{ opacity: 0, y: -15 }}
-           transition={{ duration: 0.25 }}
+          key={activeTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.2 }}
         >
           {activeTab === 'home' && renderHub()}
           {activeTab === 'prophets' && renderProphets()}
@@ -883,7 +862,6 @@ export default function KidsPage() {
         </motion.div>
       </AnimatePresence>
 
-      {/* Interactive Storyteller Modal (Prophets & Animals) */}
       <AnimatePresence>
         {activeStory && (
           <StoryModal

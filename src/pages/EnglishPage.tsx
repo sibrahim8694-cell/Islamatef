@@ -1,63 +1,98 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { playTTS } from '../lib/tts';
 import { motion, AnimatePresence } from 'motion/react';
-import { PlayCircle, CheckCircle2, ChevronRight, X, Volume2, Bot, Send, Award, ArrowRight, Check, Trophy, BookOpen, Zap, Headphones, MessageSquare, GraduationCap, Search, Mic, MicOff, Youtube, ExternalLink } from 'lucide-react';
+import {
+  PlayCircle,
+  CheckCircle2,
+  X,
+  Volume2,
+  Bot,
+  Send,
+  Award,
+  ArrowRight,
+  ArrowLeft,
+  Check,
+  Trophy,
+  BookOpen,
+  Zap,
+  MessageSquare,
+  GraduationCap,
+  Search,
+  Mic,
+  MicOff,
+  Youtube,
+  ExternalLink,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
-import { curriculum, Level, Lesson, InteractiveStep } from '../data/englishCurriculum';
-import { phraseBank, Phrase } from '../data/englishPhrases';
-import { GoogleGenAI } from "@google/genai";
+import { curriculum, Level, Lesson } from '../data/englishCurriculum';
+import { phraseBank } from '../data/englishPhrases';
+import { GoogleGenAI } from '@google/genai';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
-const modelName = "gemini-3-flash-preview";
+const modelName = 'gemini-3-flash-preview';
 
 type AppState = 'levels' | 'lessons' | 'session' | 'chat' | 'phrasebank' | 'dashboard';
+type FilterTab = 'all' | 'kids' | 'students' | 'professional';
 
 export default function EnglishPage() {
   const [appState, setAppState] = useState<AppState>('levels');
   const [selectedLevel, setSelectedLevel] = useState<Level | null>(null);
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
-  const [activeTab, setActiveTab] = useState<'all' | 'kids' | 'students'>('all');
+  const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [progress, setProgress] = useState<Record<string, boolean>>({});
   const [phraseSearch, setPhraseSearch] = useState('');
-  
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Chat state
   const [chatMessage, setChatMessage] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [chatHistory, setChatHistory] = useState([
-    { role: 'bot', text: 'Hello! I am your AI English tutor. How can I help you practice today?' }
+    { role: 'bot', text: 'Hello! I am your AI English tutor. How can I help you practice today?' },
   ]);
 
   useEffect(() => {
-    const saved = localStorage.getItem('english_progress');
-    if (saved) setProgress(JSON.parse(saved));
+    try {
+      const saved = localStorage.getItem('english_progress');
+      if (saved) setProgress(JSON.parse(saved));
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   const saveProgress = (lessonId: string) => {
     const newProgress = { ...progress, [lessonId]: true };
     setProgress(newProgress);
-    localStorage.setItem('english_progress', JSON.stringify(newProgress));
+    try {
+      localStorage.setItem('english_progress', JSON.stringify(newProgress));
+    } catch {
+      // ignore storage errors
+    }
   };
 
   const getLevelProgress = (level: Level) => {
     const total = level.lessons.length;
-    const completed = level.lessons.filter(l => progress[l.id]).length;
+    const completed = level.lessons.filter((l) => progress[l.id]).length;
     return { total, completed, percentage: total > 0 ? (completed / total) * 100 : 0 };
   };
 
   const getTotalStats = () => {
     let totalLessons = 0;
     let completedLessons = 0;
-    curriculum.forEach(level => {
+    curriculum.forEach((level) => {
       totalLessons += level.lessons.length;
-      completedLessons += level.lessons.filter(l => progress[l.id]).length;
+      completedLessons += level.lessons.filter((l) => progress[l.id]).length;
     });
-    return { totalLessons, completedLessons, percentage: (completedLessons / totalLessons) * 100 };
+    return {
+      totalLessons,
+      completedLessons,
+      percentage: totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0,
+    };
   };
 
   const startLessonSequence = (lesson: Lesson, level: Level) => {
-    if (level.id === 9 && lesson.id === "phrases_intro") {
+    if (level.id === 9 && lesson.id === 'phrases_intro') {
       setAppState('phrasebank');
       return;
     }
@@ -66,49 +101,152 @@ export default function EnglishPage() {
     setAppState('session');
   };
 
+  const speak = (text: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    playTTS(text, 'en-US', { rate: 0.94 });
+  };
+
+  async function handleChat(e?: React.FormEvent, manualMessage?: string) {
+    if (e) e.preventDefault();
+    const finalMsg = manualMessage || chatMessage.trim();
+    if (!finalMsg) return;
+
+    setChatHistory((prev) => [...prev, { role: 'user', text: finalMsg }]);
+    setChatMessage('');
+
+    try {
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: finalMsg,
+        config: {
+          systemInstruction:
+            'You are a helpful and encouraging English tutoring partner. Keep your responses simple, educational, and suitable for English learners. Responses should be in English.',
+        },
+      });
+      const botText = response.text || "Sorry, I couldn't generate a response.";
+      setChatHistory((prev) => [...prev, { role: 'bot', text: botText }]);
+      speak(botText);
+    } catch (error: any) {
+      console.warn('Chat error:', error?.message || String(error));
+      setChatHistory((prev) => [
+        ...prev,
+        { role: 'bot', text: "Sorry, I'm having trouble connecting right now." },
+      ]);
+    }
+  }
+
+  async function toggleListening() {
+    if (isListening) {
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      }
+    } catch {
+      toast.error('الرجاء السماح بصلاحية الميكروفون من إعدادات المتصفح أو التطبيق.');
+      return;
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast.error('متصفحك لا يدعم التعرف على الصوت. يرجى استخدام Chrome أو Safari الحديث.');
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => setIsListening(true);
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setChatMessage(transcript);
+      handleChat(undefined, transcript);
+      setIsListening(false);
+    };
+
+    recognition.onerror = (event: any) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        toast.error('تم رفض صلاحية الميكروفون. يرجى تفعيلها من إعدادات النظام.');
+      } else if (event.error !== 'no-speech') {
+        toast.error('حدث خطأ في النظام الصوتي، يرجى المحاولة مرة أخرى.');
+      }
+      setIsListening(false);
+    };
+
+    recognition.onend = () => setIsListening(false);
+
+    try {
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
+  }
+
   const renderDashboard = () => {
     const stats = getTotalStats();
     return (
-      <div className="space-y-10 animate-in fade-in duration-500">
-        <button 
+      <div className="space-y-5" dir="rtl">
+        <button
+          type="button"
           onClick={() => setAppState('levels')}
-          className="flex items-center gap-3 text-slate-500 hover:text-slate-800 font-bold transition-all"
+          className="min-h-[42px] inline-flex items-center gap-2 text-[#43534d] hover:text-[#064e3b] font-bold text-sm transition-colors cursor-pointer"
         >
-          <ArrowRight size={24} />
-          العودة للمسار
+          <ArrowRight size={18} />
+          <span>العودة للمسار التعليمي</span>
         </button>
 
-        <div className="bg-white rounded-[3rem] p-10 border-2 border-slate-100 shadow-xl">
-          <div className="text-center mb-10">
-            <h2 className="text-4xl font-black text-slate-900">تقرير الأداء الأسبوعي 📈</h2>
-            <p className="text-slate-500 text-lg">أنت تقوم بعمل رائع واصل التقدم!</p>
+        <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#e3e0d6]">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#11201b]">تقرير الأداء الدراسي</h2>
+            <p className="text-[#65756f] text-sm mt-1">أنت تقوم بعمل رائع، واصل التقدم بثبات</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-            <div className="bg-indigo-50 p-8 rounded-[2rem] text-center border border-indigo-100">
-              <div className="text-indigo-600 font-black text-5xl mb-2">{stats.completedLessons}</div>
-              <div className="text-indigo-900 font-bold">دروس مكتملة</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+            <div className="bg-[#eef7f3] p-6 rounded-2xl text-center border border-[#d5ebe1]">
+              <div className="text-[#064e3b] font-extrabold text-4xl tabular-nums mb-1">
+                {stats.completedLessons}
+              </div>
+              <div className="text-[#065f46] text-sm font-bold">دروس مكتملة</div>
             </div>
-            <div className="bg-emerald-50 p-8 rounded-[2rem] text-center border border-emerald-100">
-              <div className="text-emerald-600 font-black text-5xl mb-2">{Math.round(stats.percentage)}%</div>
-              <div className="text-emerald-900 font-bold">نسبة التقدم الكلية</div>
+            <div className="bg-[#f7f6f1] p-6 rounded-2xl text-center border border-[#e3e0d6]">
+              <div className="text-[#11201b] font-extrabold text-4xl tabular-nums mb-1">
+                {Math.round(stats.percentage)}%
+              </div>
+              <div className="text-[#43534d] text-sm font-bold">نسبة التقدم الكلية</div>
             </div>
-            <div className="bg-amber-50 p-8 rounded-[2rem] text-center border border-amber-100">
-              <div className="text-amber-600 font-black text-5xl mb-2">{Object.keys(progress).length * 10}</div>
-              <div className="text-amber-900 font-bold">نقاط الخبرة (XP)</div>
+            <div className="bg-[#fbf7ec] p-6 rounded-2xl text-center border border-[#ead49f]">
+              <div className="text-[#875e20] font-extrabold text-4xl tabular-nums mb-1">
+                {Object.keys(progress).length * 10}
+              </div>
+              <div className="text-[#875e20] text-sm font-bold">نقاط الخبرة (XP)</div>
             </div>
           </div>
 
-          <h3 className="text-2xl font-black text-slate-800 mb-6">الأوسمة والجوائز (Badges)</h3>
-          <div className="flex flex-wrap gap-6">
-            {curriculum.map(level => {
+          <h3 className="text-lg sm:text-xl font-extrabold text-[#11201b] mb-4">الأوسمة والجوائز</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {curriculum.map((level) => {
               const isEarned = getLevelProgress(level).percentage === 100;
               return (
-                <div key={level.id} className={`flex flex-col items-center gap-3 p-6 rounded-3xl border-2 transition-all ${isEarned ? 'bg-white border-amber-400 shadow-lg' : 'bg-slate-50 border-slate-100 opacity-30 grayscale'}`}>
-                  <div className={`w-16 h-16 rounded-full flex items-center justify-center text-white ${level.color}`}>
-                    <Award size={32} />
+                <div
+                  key={level.id}
+                  className={`flex flex-col items-center gap-2.5 p-4 rounded-2xl border text-center transition-all ${
+                    isEarned
+                      ? 'bg-[#fbf7ec] border-[#d9b66a]'
+                      : 'bg-[#f7f6f1] border-[#e3e0d6] opacity-45 grayscale'
+                  }`}
+                >
+                  <div className="w-12 h-12 rounded-xl bg-[#064e3b] flex items-center justify-center text-[#ead49f]">
+                    <Award size={24} />
                   </div>
-                  <span className="font-bold text-sm text-slate-800">{level.badge}</span>
+                  <span className="font-bold text-xs text-[#11201b]">{level.badge}</span>
                 </div>
               );
             })}
@@ -119,200 +257,198 @@ export default function EnglishPage() {
   };
 
   const renderLevels = () => {
-    const filteredCurriculum = curriculum.filter(level => 
-      activeTab === 'all' ? true : 
-      activeTab === 'daily' ? level.category === 'general' :
-      activeTab === 'professional' ? level.category === 'students' && level.level_type === 'advanced' :
-      level.category === activeTab
+    const filteredCurriculum = curriculum.filter((level) =>
+      activeTab === 'all'
+        ? true
+        : activeTab === 'professional'
+          ? level.category === 'students' && (level as any).level_type === 'advanced'
+          : level.category === activeTab
     );
 
     return (
-      <div className="space-y-6 sm:space-y-8 animate-in fade-in zoom-in duration-500">
-        {/* Top Card 1: Hero with stats summary - Compact & Mobile Optimized */}
-        <div className="bg-slate-900 rounded-2xl sm:rounded-3xl md:rounded-[2.5rem] p-4 sm:p-7 md:p-8 relative overflow-hidden shadow-xl flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=2573&auto=format&fit=crop')] bg-cover bg-center opacity-20"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/60 to-transparent"></div>
-          
-          <div className="relative z-10 w-full md:max-w-xl text-right">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-indigo-300 font-bold text-xs mb-2.5 backdrop-blur">
-              <Bot size={14} /> <span>تعليم ذكي متطور</span>
-            </div>
-            <h1 className="text-xl sm:text-3xl md:text-4xl font-black mb-2 text-white leading-snug">
-              مرحباً بك في <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">أكاديمية اللغة</span>
+      <div className="space-y-5 sm:space-y-6" dir="rtl">
+        {/* Hero */}
+        <section className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#065f46]/50 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+          <div className="max-w-xl space-y-2">
+            <p className="text-xs font-medium text-[#ead49f] flex items-center gap-1.5">
+              <Bot size={14} />
+              <span>مسار تعليمي تفاعلي ذكي</span>
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold leading-snug">
+              أكاديمية اللغة <span className="text-[#ead49f]">الإنجليزية</span>
             </h1>
-            <p className="text-slate-300 text-xs sm:text-sm md:text-base font-medium leading-relaxed">
-              المسار التعليمي الشامل لكل الأعمار والمستويات من الصفر وحتى الطلاقة.
+            <p className="text-emerald-100/80 text-xs sm:text-sm leading-relaxed">
+              منهج متدرج لكل الأعمار والمستويات من التأسيس وحتى المحادثة اليومية والطلاقة.
             </p>
           </div>
-          
-          <div className="relative z-10 w-full md:w-auto flex md:flex-col justify-end shrink-0">
-            <button 
-              onClick={() => setAppState('dashboard')}
-              className="w-full md:w-auto bg-white/10 backdrop-blur-xl border border-white/20 p-3 sm:p-4 rounded-xl sm:rounded-2xl text-center hover:bg-white/20 transition group flex md:flex-col items-center justify-between md:justify-center gap-2.5"
-            >
-              <div className="text-right md:text-center">
-                <div className="text-indigo-400 font-black text-xl sm:text-2xl leading-none mb-1">{Object.keys(progress).length}</div>
-                <div className="text-white/70 text-[10px] sm:text-xs font-bold uppercase tracking-wider">إنجاز دراسي</div>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-300 group-hover:scale-110 transition">
-                <Award size={18} />
-              </div>
-            </button>
-          </div>
-        </div>
 
-        {/* Top Card 2: Highlighted Banner for YouTube Course - Compact & Mobile Optimized */}
-        <motion.div
-           whileHover={{ scale: 1.01, y: -2 }}
-           onClick={() => window.open('https://www.youtube.com/@zAmericanEnglish', '_blank')}
-           className="relative rounded-2xl sm:rounded-3xl md:rounded-[2.5rem] p-4 sm:p-6 md:p-7 border-2 bg-gradient-to-br from-red-600 to-red-700 border-white/10 cursor-pointer overflow-hidden group shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 sm:gap-6 text-white"
-        >
-          <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-32 -mt-32 group-hover:bg-white/20 transition-all pointer-events-none"></div>
-          
-          <div className="relative z-10 flex items-start sm:items-center gap-3 sm:gap-5 flex-1 min-w-0">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-md shrink-0">
-              <Youtube className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
+          <button
+            type="button"
+            onClick={() => setAppState('dashboard')}
+            className="w-full md:w-auto bg-white/10 hover:bg-white/18 border border-white/20 px-5 py-3.5 rounded-2xl transition-colors flex md:flex-col items-center justify-between md:justify-center gap-2 shrink-0 cursor-pointer"
+          >
+            <div className="text-start md:text-center">
+              <div className="text-[#ead49f] font-extrabold text-2xl tabular-nums leading-none mb-1">
+                {Object.keys(progress).length}
+              </div>
+              <div className="text-emerald-100/80 text-xs font-semibold">دروس منجزة</div>
             </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-base sm:text-xl md:text-2xl font-black mb-1 sm:mb-1.5 leading-snug">
-                كورس ZAmericanEnglish على يوتيوب 📺
+            <Award size={20} className="text-[#ead49f]" />
+          </button>
+        </section>
+
+        {/* ZAmericanEnglish Banner */}
+        <a
+          href="https://www.youtube.com/@zAmericanEnglish"
+          target="_blank"
+          rel="noreferrer"
+          className="bg-white hover:border-[#065f46]/50 rounded-2xl p-4 sm:p-5 border border-[#e3e0d6] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors"
+        >
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-700 border border-rose-100 flex items-center justify-center shrink-0">
+              <Youtube size={24} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-extrabold text-[#11201b]">
+                كورس ZAmericanEnglish على يوتيوب
               </h3>
-              <p className="text-white/90 font-medium text-xs sm:text-sm leading-relaxed line-clamp-2 sm:line-clamp-none">
-                أشهر وأفضل قناة لتعلم اللغة الإنجليزية من الصفر حتى الاحتراف للأستاذ إبراهيم عادل. دروس وتطبيقات عملية متكاملة!
+              <p className="text-[#43534d] text-xs sm:text-sm leading-relaxed mt-0.5 line-clamp-2">
+                أشهر قناة مجانية لتعلم اللغة الإنجليزية من الصفر حتى الاحتراف للأستاذ إبراهيم عادل.
               </p>
             </div>
           </div>
 
-          <div className="relative z-10 shrink-0">
-            <div className="bg-white text-red-600 px-4 py-2 sm:px-6 sm:py-2.5 rounded-xl sm:rounded-full font-black text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-red-50 transition shadow-md group-hover:shadow-lg group-hover:scale-105">
-              <span>زيارة القناة</span>
-              <ExternalLink size={16} />
-            </div>
-          </div>
-        </motion.div>
+          <span className="min-h-[40px] px-4 bg-[#efeee7] hover:bg-[#e3e0d6] text-[#11201b] rounded-xl font-bold text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+            <span>زيارة القناة</span>
+            <ExternalLink size={14} />
+          </span>
+        </a>
 
-        {/* Tab Switcher - Sleek & Mobile Friendly */}
-        <div className="flex justify-center">
-          <div className="bg-white p-1 sm:p-1.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap justify-center gap-1 sm:gap-1.5 w-full max-w-lg">
-            {[
-              { id: 'all', label: 'الكل', icon: <Zap size={15} /> },
-              { id: 'kids', label: 'الأطفال 👶', icon: <Trophy size={15} /> },
-              { id: 'students', label: 'الطلاب 🎓', icon: <BookOpen size={15} /> },
-              { id: 'professional', label: 'إنجليزي أعمال 💼', icon: <GraduationCap size={15} /> }
-            ].map((tab) => (
+        {/* Filter Tabs */}
+        <div className="flex overflow-x-auto hide-scrollbar gap-1.5 pb-1">
+          {[
+            { id: 'all' as FilterTab, label: 'الكل', icon: Zap },
+            { id: 'kids' as FilterTab, label: 'الأطفال', icon: Trophy },
+            { id: 'students' as FilterTab, label: 'الطلاب', icon: BookOpen },
+            { id: 'professional' as FilterTab, label: 'إنجليزي أعمال', icon: GraduationCap },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
               <button
+                type="button"
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl font-bold transition-all text-xs sm:text-sm ${
-                  activeTab === tab.id 
-                  ? 'bg-indigo-600 text-white shadow-sm' 
-                  : 'text-slate-600 hover:bg-slate-50'
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[42px] flex items-center gap-1.5 px-4 rounded-xl font-bold transition-colors text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-[#064e3b] text-white'
+                    : 'bg-white border border-[#e3e0d6] text-[#43534d] hover:bg-[#efeee7]'
                 }`}
               >
-                {tab.icon}
+                <Icon size={15} />
                 <span>{tab.label}</span>
               </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Levels & Core Tools in 2-by-2 Paired Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 gap-2.5 sm:gap-4 md:gap-6">
-          {/* Direct Phrase Bank Access Button */}
-          <motion.div
-             whileHover={{ scale: 1.02, y: -3 }}
-             onClick={() => setAppState('phrasebank')}
-             className="relative rounded-2xl sm:rounded-3xl p-3 sm:p-5 md:p-6 border-2 bg-gradient-to-br from-rose-500 to-pink-600 border-white/10 cursor-pointer overflow-hidden group shadow-sm hover:shadow-md flex flex-col justify-between"
-          >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-white/20 rounded-full blur-2xl -mr-14 -mt-14 group-hover:bg-white/30 transition-all pointer-events-none"></div>
-            <div className="flex flex-col h-full relative z-10 text-white">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-xl flex items-center justify-center mb-2.5 sm:mb-4 shadow-xs">
-                <MessageSquare className="w-4 h-4 sm:w-6 sm:h-6" />
-              </div>
-              <h3 className="text-xs sm:text-base md:text-lg font-black mb-1 leading-snug">بنك العبارات والطلاقة 🌍</h3>
-              <p className="text-white/80 text-[10px] sm:text-xs font-medium mb-3 sm:mb-4 leading-relaxed line-clamp-2">
-                أكثر من 1000 جملة وموقف يومي مرتبة لمساعدتك على التحدث بطلاقة.
-              </p>
-              <div className="mt-auto flex items-center gap-1 text-white font-bold text-[10px] sm:text-xs">
-                <span>تصفح البنك الآن</span>
-                <ArrowRight size={14} />
-              </div>
-            </div>
-          </motion.div>
-
-          {filteredCurriculum.filter(l => l.category !== 'general').map((level) => {
-            const stats = getLevelProgress(level);
-            const isUnlocked = true;
-
-            return (
-              <motion.div
-                key={level.id}
-                whileHover={isUnlocked ? { scale: 1.02, y: -3 } : {}}
-                onClick={() => {
-                  if (isUnlocked) {
-                    setSelectedLevel(level);
-                    setAppState('lessons');
-                  }
-                }}
-                className={`relative rounded-2xl sm:rounded-3xl p-3 sm:p-5 md:p-6 border-2 transition-all flex flex-col justify-between ${
-                  isUnlocked 
-                  ? 'bg-white border-slate-200/90 cursor-pointer hover:shadow-md hover:border-[#800020]/40' 
-                  : 'bg-slate-50 border-slate-100 opacity-60 grayscale cursor-not-allowed'
-                }`}
-              >
-                <div className="flex flex-col h-full">
-                  <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-gradient-to-br ${level.color} flex items-center justify-center mb-2.5 sm:mb-4 shadow-sm text-white`}>
-                    {level.icon}
-                  </div>
-                  
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-1 gap-1">
-                        <h3 className="text-xs sm:text-base md:text-lg font-black text-slate-800 truncate">{level.title}</h3>
-                        {stats.percentage === 100 && (
-                          <span className="bg-yellow-100 text-yellow-700 p-0.5 sm:p-1 rounded-full shadow-xs shrink-0"><Trophy size={13} /></span>
-                        )}
-                      </div>
-                      <p className="text-slate-500 font-medium mb-2.5 sm:mb-4 text-[10px] sm:text-xs leading-relaxed line-clamp-2">{level.description}</p>
-                    </div>
-                    
-                    <div className="space-y-1.5 mt-auto">
-                      <div className="h-1.5 sm:h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full bg-gradient-to-r ${level.color} rounded-full transition-all duration-1000 ease-out`}
-                          style={{ width: `${stats.percentage}%` }}
-                        ></div>
-                      </div>
-                      <div className="flex justify-between text-[9px] sm:text-[11px] font-bold">
-                        <span className="text-slate-400">{stats.completed} / {stats.total} دروس</span>
-                        <span className="text-indigo-600">{Math.round(stats.percentage)}%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
             );
           })}
+        </div>
+
+        {/* Core Tools + Levels Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+          {/* Phrase Bank Card */}
+          <button
+            type="button"
+            onClick={() => setAppState('phrasebank')}
+            className="text-start rounded-2xl p-3.5 sm:p-5 border border-[#ead49f] bg-[#fbf7ec] hover:border-[#c5943c] transition-colors flex flex-col justify-between gap-3 sm:gap-4 cursor-pointer"
+          >
+            <div>
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#a97a2b] text-white flex items-center justify-center mb-2.5 sm:mb-3.5">
+                <MessageSquare size={20} />
+              </div>
+              <h3 className="text-sm sm:text-base font-extrabold text-[#11201b] mb-1 leading-snug">
+                بنك العبارات والمواقف
+              </h3>
+              <p className="text-[#43534d] text-[11px] sm:text-sm leading-relaxed line-clamp-2">
+                أكثر من 1000 جملة وموقف يومي مترجمة ومنطوقة بالصوت لإتقان التحدث.
+              </p>
+            </div>
+            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-[#ead49f]/60 text-[11px] sm:text-xs font-bold text-[#875e20]">
+              <span>تصفح البنك</span>
+              <ArrowLeft size={14} className="shrink-0" />
+            </div>
+          </button>
 
           {/* AI Tutor Card */}
-          <motion.div
-             whileHover={{ scale: 1.02, y: -3 }}
-             onClick={() => setAppState('chat')}
-             className="relative rounded-2xl sm:rounded-3xl p-3 sm:p-5 md:p-6 border-2 bg-slate-900 border-slate-800 cursor-pointer overflow-hidden group shadow-sm hover:shadow-md flex flex-col justify-between"
+          <button
+            type="button"
+            onClick={() => setAppState('chat')}
+            className="text-start rounded-2xl p-3.5 sm:p-5 bg-[#042b21] islamic-geo-surface border border-[#065f46]/50 text-white hover:opacity-95 transition-opacity flex flex-col justify-between gap-3 sm:gap-4 cursor-pointer"
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/20 rounded-full blur-2xl -mr-14 -mt-14 group-hover:bg-indigo-500/30 transition-all pointer-events-none"></div>
-            <div className="flex flex-col h-full relative z-10 text-white">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-indigo-600 flex items-center justify-center mb-2.5 sm:mb-4 shadow-sm text-white">
-                <Bot className="w-4 h-4 sm:w-6 sm:h-6" />
+            <div>
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 text-[#ead49f] flex items-center justify-center mb-2.5 sm:mb-3.5">
+                <Bot size={20} />
               </div>
-              <h3 className="text-xs sm:text-base md:text-lg font-black text-white mb-1 leading-snug">المعلم الذكي AI</h3>
-              <p className="text-slate-400 font-medium mb-3 sm:mb-4 text-[10px] sm:text-xs leading-relaxed line-clamp-2">تدرب على المحادثة في مواضيع حرة مع ذكاء اصطناعي متطور يصحح لك أخطاءك.</p>
-              <div className="mt-auto flex items-center gap-1 text-indigo-400 font-bold text-[10px] sm:text-xs">
-                <span>ابدأ المحادثة الآن</span>
-                <ArrowRight size={14} />
-              </div>
+              <h3 className="text-sm sm:text-base font-extrabold text-white mb-1 leading-snug">
+                المعلم الذكي
+              </h3>
+              <p className="text-emerald-100/80 text-[11px] sm:text-sm leading-relaxed line-clamp-2">
+                تدرب على المحادثة الحرة بالصوت أو الكتابة مع تصحيح وتوجيه فوري.
+              </p>
             </div>
-          </motion.div>
+            <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-white/15 text-[11px] sm:text-xs font-bold text-[#ead49f]">
+              <span>ابدأ المحادثة</span>
+              <ArrowLeft size={14} className="shrink-0" />
+            </div>
+          </button>
+
+          {/* Curriculum Levels */}
+          {filteredCurriculum
+            .filter((l) => l.category !== 'general')
+            .map((level) => {
+              const stats = getLevelProgress(level);
+              return (
+                <button
+                  type="button"
+                  key={level.id}
+                  onClick={() => {
+                    setSelectedLevel(level);
+                    setAppState('lessons');
+                  }}
+                  className="text-start rounded-2xl p-3.5 sm:p-5 border border-[#e3e0d6] bg-white hover:border-[#065f46]/45 transition-colors flex flex-col justify-between gap-3 sm:gap-4 cursor-pointer"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-1.5 mb-2.5 sm:mb-3.5">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#eef7f3] text-[#064e3b] border border-[#d5ebe1] flex items-center justify-center shrink-0">
+                        {level.icon}
+                      </div>
+                      {stats.percentage === 100 && (
+                        <Trophy size={16} className="text-[#c5943c] shrink-0" />
+                      )}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#11201b] mb-1 leading-snug">
+                      {level.title}
+                    </h3>
+                    <p className="text-[#43534d] text-[11px] sm:text-sm leading-relaxed line-clamp-2">
+                      {level.description}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1">
+                    <div className="h-1.5 w-full bg-[#efeee7] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#064e3b] rounded-full transition-all duration-500"
+                        style={{ width: `${stats.percentage}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[11px] sm:text-xs font-semibold tabular-nums">
+                      <span className="text-[#65756f]">
+                        {stats.completed} / {stats.total} دروس
+                      </span>
+                      <span className="text-[#065f46]">{Math.round(stats.percentage)}%</span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
         </div>
       </div>
     );
@@ -321,196 +457,74 @@ export default function EnglishPage() {
   const renderLessons = () => {
     if (!selectedLevel) return null;
     return (
-      <div className="max-w-4xl mx-auto space-y-10 animate-in slide-in-from-right duration-500">
-        <button 
+      <div className="max-w-4xl mx-auto space-y-5" dir="rtl">
+        <button
+          type="button"
           onClick={() => setAppState('levels')}
-          className="flex items-center gap-3 text-slate-500 hover:text-slate-800 font-bold transition-all hover:-translate-x-2"
+          className="min-h-[42px] inline-flex items-center gap-2 text-[#43534d] hover:text-[#064e3b] font-bold text-sm transition-colors cursor-pointer"
         >
-          <ArrowRight size={24} />
-          العودة للمسار التعليمي
+          <ArrowRight size={18} />
+          <span>العودة للمسار التعليمي</span>
         </button>
 
-        <div className={`p-4 sm:p-7 md:p-8 rounded-2xl sm:rounded-3xl md:rounded-[2.5rem] bg-gradient-to-br ${selectedLevel.color} text-white shadow-xl relative overflow-hidden`}>
-          <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"></div>
-          <div className="relative z-10 flex items-center gap-3 sm:gap-5">
-            <div className="p-3 sm:p-4 bg-white/20 rounded-xl sm:rounded-2xl backdrop-blur-xl shadow-inner shrink-0">{selectedLevel.icon}</div>
-            <div className="min-w-0 flex-1">
-              <span className="bg-white/20 px-3 py-1 rounded-full text-xs font-black backdrop-blur-xl mb-1.5 inline-block tracking-wider uppercase">
-                {selectedLevel.badge}
-              </span>
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight leading-snug">{selectedLevel.title}</h2>
+        <section className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-[#042b21] islamic-geo-surface border border-[#065f46]/50 text-white">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/15 rounded-2xl flex items-center justify-center text-[#ead49f] shrink-0">
+              {selectedLevel.icon}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#ead49f] mb-0.5">{selectedLevel.badge}</p>
+              <h2 className="text-xl sm:text-3xl font-extrabold leading-snug">
+                {selectedLevel.title}
+              </h2>
             </div>
           </div>
-          <p className="text-white/90 mt-3 sm:mt-5 text-xs sm:text-base max-w-2xl font-medium leading-relaxed">{selectedLevel.description}</p>
-        </div>
+          <p className="text-emerald-100/80 mt-3 text-xs sm:text-sm max-w-2xl leading-relaxed">
+            {selectedLevel.description}
+          </p>
+        </section>
 
-        {/* Lessons List in 2-by-2 Paired Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-4 md:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {selectedLevel.lessons.map((lesson, idx) => {
             const isCompleted = progress[lesson.id];
             return (
-              <motion.div 
+              <button
+                type="button"
                 key={lesson.id}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: (idx % 8) * 0.05 }}
                 onClick={() => startLessonSequence(lesson, selectedLevel)}
-                className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border-2 border-slate-100 flex flex-col justify-between cursor-pointer hover:border-indigo-400 hover:shadow-lg transition-all group"
+                className={`text-start p-4 sm:p-5 rounded-2xl border flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                  isCompleted
+                    ? 'bg-[#eef7f3] border-[#7abca3]'
+                    : 'bg-white border-[#e3e0d6] hover:border-[#065f46]/50'
+                }`}
               >
-                <div className="flex items-start gap-2.5 sm:gap-4 mb-3">
-                  <div className={`w-8 h-8 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-black text-xs sm:text-base border-2 shrink-0 transition-all ${
-                    isCompleted ? 'bg-green-100 border-green-500 text-green-600' : 'bg-slate-50 border-slate-100 text-slate-400 group-hover:border-indigo-400 group-hover:text-indigo-600'
-                  }`}>
-                    {isCompleted ? <Check size={18} strokeWidth={3} /> : idx + 1}
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm tabular-nums shrink-0 ${
+                      isCompleted
+                        ? 'bg-[#064e3b] text-white'
+                        : 'bg-[#f7f6f1] text-[#43534d] border border-[#e3e0d6]'
+                    }`}
+                  >
+                    {isCompleted ? <Check size={18} strokeWidth={2.5} /> : idx + 1}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-black text-slate-800 text-xs sm:text-base group-hover:text-indigo-600 transition truncate">{lesson.title}</h3>
-                    <p className="text-slate-400 font-bold text-[10px] sm:text-xs">{lesson.steps.length} أنشطة تفاعلية</p>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-[#11201b] text-sm sm:text-base truncate">
+                      {lesson.title}
+                    </h3>
+                    <p className="text-[#65756f] text-xs mt-0.5 tabular-nums">
+                      {lesson.steps.length} أنشطة تفاعلية
+                    </p>
                   </div>
                 </div>
-                <div className="flex justify-end pt-2 border-t border-slate-50">
-                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-xs">
-                    <PlayCircle size={18} />
-                  </div>
-                </div>
-              </motion.div>
+                <PlayCircle size={22} className="text-[#065f46] shrink-0" />
+              </button>
             );
           })}
         </div>
       </div>
     );
   };
-  
-  // (PhraseBank and Chat Info render helpers remain similar, just ensuring AppState mapping)
-
-  return (
-    <div className="max-w-7xl mx-auto pb-24 h-full px-4">
-      <audio ref={audioRef} playsInline />
-      {appState === 'levels' && renderLevels()}
-      {appState === 'lessons' && renderLessons()}
-      {appState === 'phrasebank' && renderPhraseBank()}
-      {appState === 'dashboard' && renderDashboard()}
-      {appState === 'session' && selectedLesson && selectedLevel && (
-        <LessonSession 
-          lesson={selectedLesson} 
-          level={selectedLevel}
-          onClose={() => setAppState('lessons')}
-          onComplete={() => {
-            saveProgress(selectedLesson.id);
-            confetti({ particleCount: 200, spread: 80, origin: { y: 0.6 } });
-            
-            // Auto transition to next lesson if available
-            const currentLessonIdx = selectedLevel.lessons.findIndex(l => l.id === selectedLesson.id);
-            if (currentLessonIdx !== -1 && currentLessonIdx < selectedLevel.lessons.length - 1) {
-              const nextLesson = selectedLevel.lessons[currentLessonIdx + 1];
-              // Small delay to allow confetti and feeling of completion
-              setTimeout(() => {
-                setSelectedLesson(nextLesson);
-                setAppState('session');
-              }, 2000);
-            } else {
-              setAppState('lessons');
-            }
-          }}
-        />
-      )}
-      {appState === 'chat' && renderChatInfo()}
-    </div>
-  );
-
-  function speak(text: string, e?: React.MouseEvent) {
-    if (e) e.stopPropagation();
-    playTTS(text, 'en-US', { rate: 0.94 });
-  }
-
-  async function handleChat(e?: React.FormEvent, manualMessage?: string) {
-    if (e) e.preventDefault();
-    const finalMsg = manualMessage || chatMessage.trim();
-    if (!finalMsg) return;
-    
-    setChatHistory(prev => [...prev, { role: 'user', text: finalMsg }]);
-    setChatMessage('');
-
-    try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: finalMsg,
-        config: {
-          systemInstruction: "You are a helpful and encouraging English tutoring partner. Keep your responses simple, educational, and suitable for English learners. Responses should be in English."
-        }
-      });
-      const botText = response.text || "Sorry, I couldn't generate a response.";
-      setChatHistory(prev => [...prev, { role: 'bot', text: botText }]);
-      speak(botText);
-    } catch (error: any) {
-      console.warn("Chat error:", error?.message || String(error));
-      setChatHistory(prev => [...prev, { role: 'bot', text: "Sorry, I'm having trouble connecting right now." }]);
-    }
-  }
-
-  async function toggleListening() {
-    if (isListening) {
-      setIsListening(false);
-      return;
-    }
-
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop());
-      }
-    } catch (err) {
-      console.error('Microphone permission denied', err);
-      alert('الرجاء السماح بصلاحية الميكروفون من إعدادات المتصفح أو التطبيق.');
-      return;
-    }
-
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert('متصفحك لا يدعم التعرف على الصوت. الرجاء استخدام Chrome أو Safari الحديث.');
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US';
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    recognition.onstart = () => {
-      setIsListening(true);
-    };
-
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      setChatMessage(transcript);
-      handleChat(undefined, transcript);
-      setIsListening(false);
-    };
-
-    recognition.onerror = (event: any) => {
-      console.error('Speech recognition error', event.error);
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        alert('لقد تم رفض صلاحية الميكروفون. يرجى تفعيلها من إعدادات النظام للتطبيق.');
-      } else if (event.error === 'no-speech') {
-        /* User didn't speak, ignore or alert mildly */
-      } else {
-        alert('حدث خطأ في النظام الصوتي، الرجاء المحاولة مرة أخرى.');
-      }
-      setIsListening(false);
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    try {
-      recognition.start();
-    } catch (e) {
-      console.error(e);
-      setIsListening(false);
-    }
-  };
-
 
   function renderPhraseBank() {
     const scrollToCategory = (id: string) => {
@@ -521,112 +535,131 @@ export default function EnglishPage() {
     };
 
     return (
-      <div className="space-y-10 animate-in fade-in duration-500 pb-20">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-          <button 
+      <div className="space-y-5 pb-10" dir="rtl">
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+          <button
+            type="button"
             onClick={() => setAppState('levels')}
-            className="flex items-center gap-3 text-slate-500 hover:text-slate-800 font-black transition-all"
+            className="min-h-[42px] inline-flex items-center gap-2 text-[#43534d] hover:text-[#064e3b] font-bold text-sm transition-colors cursor-pointer self-start"
           >
-            <ArrowRight size={24} />
-            العودة للمسار التعليمي
+            <ArrowRight size={18} />
+            <span>العودة للمسار التعليمي</span>
           </button>
-          
-          <div className="relative w-full md:w-96">
-             <input 
-               type="text" 
-               placeholder="ابحث عن جملة أو موقف..." 
-               value={phraseSearch}
-               onChange={(e) => setPhraseSearch(e.target.value)}
-               className="w-full bg-white border-2 border-slate-100 rounded-2xl px-6 py-4 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 shadow-sm transition-all"
-             />
-             <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+
+          <div className="relative w-full sm:w-80">
+            <input
+              type="text"
+              placeholder="ابحث عن جملة أو موقف..."
+              value={phraseSearch}
+              onChange={(e) => setPhraseSearch(e.target.value)}
+              className="w-full min-h-[44px] bg-white border border-[#e3e0d6] rounded-xl ps-10 pe-4 text-sm text-[#11201b] placeholder:text-[#65756f] focus:outline-none focus:border-[#065f46]"
+            />
+            <Search
+              className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[#65756f] pointer-events-none"
+              size={17}
+            />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-indigo-900 to-slate-900 rounded-2xl sm:rounded-3xl md:rounded-[2.5rem] p-4 sm:p-7 md:p-8 text-white shadow-xl relative overflow-hidden">
-           <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-           <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
-           <div className="relative z-10">
-             <h1 className="text-xl sm:text-3xl md:text-4xl font-black mb-2 leading-snug">بنك المواقف اليومية الشامل 🌍</h1>
-             <p className="text-slate-300 text-xs sm:text-sm md:text-base font-medium max-w-2xl leading-relaxed">أكثر من 1000 جملة وتعبير في 44 موقف حياتي مختلف، مرتبة لسهولة الحفظ والاستخدام في حياتك اليومية.</p>
-           </div>
-        </div>
+        <section className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white border border-[#065f46]/50">
+          <p className="text-xs font-medium text-[#ead49f] mb-1.5">
+            {phraseBank.length} موقفاً حياتياً
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold mb-2">بنك المواقف والعبارات اليومية</h1>
+          <p className="text-emerald-100/80 text-xs sm:text-sm max-w-2xl leading-relaxed">
+            مئات الجمل والتعبيرات المرتبة مع النطق الصوتي والترجمة العربية لتسهيل الحفظ والممارسة اليومية.
+          </p>
+        </section>
 
-        <div className="flex flex-col lg:flex-row gap-10 items-start">
-           {/* Sticky Sidebar Navigation */}
-           <div className="lg:w-80 shrink-0 sticky top-4 max-h-[calc(100vh-120px)] overflow-y-auto custom-scrollbar bg-white/70 backdrop-blur shadow-sm p-4 rounded-[2.5rem] border border-slate-100 hidden lg:block">
-              <h3 className="text-slate-400 font-black text-xs uppercase tracking-widest mb-4 px-4">أقسام المواقف</h3>
+        <div className="flex flex-col lg:flex-row gap-5 items-start">
+          {/* Desktop Category Sidebar */}
+          <aside className="lg:w-72 shrink-0 sticky top-4 max-h-[calc(100vh-140px)] overflow-y-auto subtle-scrollbar bg-white p-3 rounded-2xl border border-[#e3e0d6] hidden lg:block">
+            <p className="text-[11px] font-bold text-[#65756f] px-3 py-2">أقسام المواقف</p>
+            <div className="space-y-0.5">
               {phraseBank.map((cat, i) => (
                 <button
+                  type="button"
                   key={i}
                   onClick={() => scrollToCategory(`cat-${i}`)}
-                  className="w-full p-4 rounded-2xl text-right flex items-center gap-4 font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-all mb-1 group"
+                  className="w-full px-3 py-2.5 rounded-xl text-start flex items-center gap-3 text-xs font-semibold text-[#43534d] hover:bg-[#eef7f3] hover:text-[#064e3b] transition-colors cursor-pointer"
                 >
-                  <span className="text-xl group-hover:scale-125 transition-transform">{cat.icon}</span>
-                  <span className="flex-1 text-sm">{cat.title}</span>
+                  <span className="text-base shrink-0">{cat.icon}</span>
+                  <span className="flex-1 truncate">{cat.title}</span>
                 </button>
               ))}
-           </div>
+            </div>
+          </aside>
 
-           {/* Main Phrases Stream */}
-           <div className="flex-1 space-y-16">
-              {phraseBank.map((category, catIdx) => {
-                const filteredPhrases = category.phrases.filter(p => 
-                  p.eng.toLowerCase().includes(phraseSearch.toLowerCase()) || 
+          {/* Phrases Stream */}
+          <div className="flex-1 space-y-10 min-w-0 w-full">
+            {phraseBank.map((category, catIdx) => {
+              const filteredPhrases = category.phrases.filter(
+                (p) =>
+                  p.eng.toLowerCase().includes(phraseSearch.toLowerCase()) ||
                   p.ar.includes(phraseSearch)
-                );
+              );
 
-                if (phraseSearch && filteredPhrases.length === 0) return null;
+              if (phraseSearch && filteredPhrases.length === 0) return null;
 
-                return (
-                  <div key={catIdx} id={`cat-${catIdx}`} className="scroll-mt-6">
-                    <div className="flex items-center gap-4 mb-8 bg-white/50 p-6 rounded-[2rem] border border-slate-100 shadow-sm backdrop-blur">
-                      <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center text-4xl shadow-sm border border-slate-100">
-                        {category.icon}
-                      </div>
-                      <div>
-                        <h3 className="text-3xl font-black text-slate-800">{category.title}</h3>
-                        <p className="text-indigo-500 font-bold">{category.phrases.length} جملة وموقف</p>
-                      </div>
+              return (
+                <div key={catIdx} id={`cat-${catIdx}`} className="scroll-mt-20 space-y-3.5">
+                  <div className="flex items-center gap-3.5 bg-white p-4 rounded-2xl border border-[#e3e0d6]">
+                    <div className="w-12 h-12 bg-[#f7f6f1] rounded-xl flex items-center justify-center text-2xl border border-[#e3e0d6] shrink-0">
+                      {category.icon}
                     </div>
-
-                    {/* Phrases in 2-by-2 Paired Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-4">
-                      {filteredPhrases.map((phrase, i) => (
-                        <motion.div
-                          key={i}
-                          initial={{ opacity: 0, y: 15 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, margin: "-10%" }}
-                          className="group p-3 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border-2 border-slate-100 hover:border-indigo-300 transition-all flex flex-col justify-between gap-3 shadow-xs hover:shadow-md"
-                        >
-                          <div className="flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
-                               <span className="text-xs sm:text-lg font-black text-slate-900 tracking-tight leading-tight" dir="ltr">{phrase.eng}</span>
-                               <span className="px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded text-[9px] sm:text-xs font-bold" dir="ltr">{phrase.phonetic}</span>
-                            </div>
-                            <div className="flex items-start gap-1.5">
-                               <div className="w-1 h-4 bg-indigo-500 rounded-full mt-1 shrink-0"></div>
-                               <p className="text-[11px] sm:text-sm text-slate-600 font-bold leading-relaxed">{phrase.ar}</p>
-                            </div>
-                          </div>
-                          <div className="pt-2 border-t border-slate-50 flex justify-end">
-                            <button 
-                               onClick={() => speak(phrase.eng)}
-                               className="px-3 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all shadow-xs"
-                               title="استماع للنطق"
-                            >
-                              <Volume2 size={14} />
-                              <span className="text-[10px] sm:text-xs">استماع</span>
-                            </button>
-                          </div>
-                        </motion.div>
-                      ))}
+                    <div className="min-w-0">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-[#11201b] truncate">
+                        {category.title}
+                      </h3>
+                      <p className="text-xs text-[#065f46] font-semibold tabular-nums">
+                        {category.phrases.length} جملة وموقف
+                      </p>
                     </div>
                   </div>
-                );
-              })}
-           </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {filteredPhrases.map((phrase, i) => (
+                      <div
+                        key={i}
+                        className="p-4 rounded-2xl bg-white border border-[#e3e0d6] hover:border-[#065f46]/45 transition-colors flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span
+                              className="text-sm sm:text-base font-bold text-[#11201b] leading-snug"
+                              dir="ltr"
+                            >
+                              {phrase.eng}
+                            </span>
+                          </div>
+                          {phrase.phonetic && (
+                            <p className="text-xs text-[#65756f] font-medium" dir="ltr">
+                              {phrase.phonetic}
+                            </p>
+                          )}
+                          <p className="text-xs sm:text-sm text-[#43534d] font-medium leading-relaxed pt-1 border-t border-[#efeee7]">
+                            {phrase.ar}
+                          </p>
+                        </div>
+
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => speak(phrase.eng)}
+                            className="min-h-[38px] px-3.5 bg-[#eef7f3] text-[#064e3b] hover:bg-[#064e3b] hover:text-white rounded-xl flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
+                            title="استماع للنطق"
+                          >
+                            <Volume2 size={14} />
+                            <span>استماع</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     );
@@ -634,73 +667,86 @@ export default function EnglishPage() {
 
   function renderChatInfo() {
     return (
-      <div className="animate-in fade-in duration-500 h-full flex flex-col">
-        <button 
+      <div className="space-y-4" dir="rtl">
+        <button
+          type="button"
           onClick={() => setAppState('levels')}
-          className="flex items-center gap-2 text-slate-500 hover:text-slate-800 font-semibold transition mb-6"
+          className="min-h-[42px] inline-flex items-center gap-2 text-[#43534d] hover:text-[#064e3b] font-bold text-sm transition-colors cursor-pointer"
         >
-          <ArrowRight size={20} />
-          العودة للمستويات
+          <ArrowRight size={18} />
+          <span>العودة للمستويات</span>
         </button>
 
-        <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm flex flex-col md:flex-row flex-1 min-h-[600px]">
-          <div className="bg-slate-900 text-white p-10 md:w-1/3 flex flex-col justify-center relative overflow-hidden shrink-0">
-            <div className="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500 rounded-full blur-3xl opacity-20"></div>
-            <div className="w-16 h-16 bg-white/10 border border-white/20 rounded-2xl flex items-center justify-center text-indigo-400 mb-6 backdrop-blur relative z-10">
-              <Bot size={32} />
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e3e0d6] overflow-hidden flex flex-col lg:flex-row min-h-[520px] lg:h-[600px]">
+          <div className="bg-[#042b21] islamic-geo-surface text-white p-6 sm:p-8 lg:w-1/3 flex flex-col justify-center shrink-0">
+            <div className="w-14 h-14 bg-white/10 border border-[#d9b66a]/30 rounded-2xl flex items-center justify-center text-[#ead49f] mb-4">
+              <Bot size={28} />
             </div>
-            <h2 className="text-3xl font-black mb-4 relative z-10">المعلم الذكي<br/>(AI Tutor)</h2>
-            <p className="text-slate-400 leading-relaxed font-medium relative z-10">
-              اختبر ما تعلمته! راجع المحادثات وتدرب على الإنتاج اللغوي. هنا لا توجد إجابات خاطئة، فقط تعلم وتطور.
+            <h2 className="text-2xl font-extrabold mb-2">المعلم الذكي (AI Tutor)</h2>
+            <p className="text-emerald-100/80 leading-relaxed text-sm">
+              تدرب على التحدث والكتابة بالإنجليزية بحرية. اسأل أو اكتب أي جملة وسيقوم المعلم بالرد ومساعدتك على التحسن.
             </p>
           </div>
 
-          <div className="flex-1 bg-slate-50 flex flex-col h-full items-stretch shrink-0">
-            <div className="flex-1 p-6 md:p-8 overflow-y-auto flex flex-col gap-5" dir="ltr">
+          <div className="flex-1 bg-[#f7f6f1] flex flex-col min-h-[400px] min-w-0">
+            <div className="flex-1 p-4 sm:p-6 overflow-y-auto subtle-scrollbar flex flex-col gap-3.5" dir="ltr">
               {chatHistory.map((msg, i) => (
-                <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] md:max-w-[70%] p-4 rounded-2xl shadow-sm text-[15px] font-medium leading-relaxed relative group/msg ${
-                    msg.role === 'user' 
-                    ? 'bg-indigo-600 text-white rounded-tr-sm' 
-                    : 'bg-white border border-slate-200 text-slate-700 rounded-tl-sm'
-                  }`}>
+                <div
+                  key={i}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[88%] sm:max-w-[75%] p-3.5 sm:p-4 rounded-2xl text-sm font-medium leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'bg-[#064e3b] text-white'
+                        : 'bg-white border border-[#e3e0d6] text-[#11201b]'
+                    }`}
+                  >
                     <p>{msg.text}</p>
                     {msg.role === 'bot' && (
-                      <button 
+                      <button
+                        type="button"
                         onClick={() => speak(msg.text)}
-                        className="absolute -right-10 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-indigo-600 opacity-0 group-hover/msg:opacity-100 transition-all"
+                        className="mt-2 pt-2 border-t border-[#efeee7] text-xs font-bold text-[#065f46] hover:text-[#042b21] inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Volume2 size={16} />
+                        <Volume2 size={14} />
+                        <span>Listen</span>
                       </button>
                     )}
                   </div>
                 </div>
               ))}
             </div>
-            <div className="p-4 md:p-6 bg-white border-t border-slate-200 shrink-0">
-              <form onSubmit={handleChat} className="flex gap-3" dir="ltr">
-                <div className="relative flex-1">
-                  <input 
-                    type="text" 
+
+            <div className="p-3 sm:p-4 bg-white border-t border-[#e3e0d6] shrink-0">
+              <form onSubmit={handleChat} className="flex gap-2" dir="ltr">
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type="text"
                     value={chatMessage}
                     onChange={(e) => setChatMessage(e.target.value)}
-                    placeholder="Type your message in English here..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-5 pr-14 py-4 focus:outline-none focus:border-indigo-500"
+                    placeholder="Type your message in English..."
+                    className="w-full min-h-[46px] bg-[#f7f6f1] border border-[#e3e0d6] rounded-xl pl-4 pr-12 py-2.5 text-sm text-[#11201b] focus:outline-none focus:border-[#065f46]"
                   />
                   <button
                     type="button"
                     onClick={toggleListening}
-                    className={`absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                      isListening 
-                      ? 'bg-rose-500 text-white animate-pulse' 
-                      : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    aria-label={isListening ? 'Stop listening' : 'Voice input'}
+                    className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                      isListening
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-[#efeee7] text-[#43534d] hover:bg-[#e3e0d6]'
                     }`}
                   >
-                    {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+                    {isListening ? <MicOff size={17} /> : <Mic size={17} />}
                   </button>
                 </div>
-                <button type="submit" className="bg-indigo-600 text-white rounded-2xl px-6 py-4 hover:bg-indigo-700 transition flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                  <Send size={20} className="ml-1" />
+                <button
+                  type="submit"
+                  aria-label="Send message"
+                  className="w-12 min-h-[46px] bg-[#064e3b] text-white rounded-xl hover:bg-[#065f46] transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <Send size={18} />
                 </button>
               </form>
             </div>
@@ -709,26 +755,65 @@ export default function EnglishPage() {
       </div>
     );
   }
+
+  return (
+    <div className="max-w-7xl mx-auto pb-8 h-full">
+      <audio ref={audioRef} playsInline />
+      {appState === 'levels' && renderLevels()}
+      {appState === 'lessons' && renderLessons()}
+      {appState === 'phrasebank' && renderPhraseBank()}
+      {appState === 'dashboard' && renderDashboard()}
+      {appState === 'session' && selectedLesson && selectedLevel && (
+        <LessonSession
+          lesson={selectedLesson}
+          level={selectedLevel}
+          onClose={() => setAppState('lessons')}
+          onComplete={() => {
+            saveProgress(selectedLesson.id);
+            confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 } });
+
+            const currentLessonIdx = selectedLevel.lessons.findIndex(
+              (l) => l.id === selectedLesson.id
+            );
+            if (currentLessonIdx !== -1 && currentLessonIdx < selectedLevel.lessons.length - 1) {
+              const nextLesson = selectedLevel.lessons[currentLessonIdx + 1];
+              setTimeout(() => {
+                setSelectedLesson(nextLesson);
+                setAppState('session');
+              }, 1600);
+            } else {
+              setAppState('lessons');
+            }
+          }}
+        />
+      )}
+      {appState === 'chat' && renderChatInfo()}
+    </div>
+  );
 }
 
-
 // ----------------------------------------------------------------------------
-// Session Component (Runs the interactive lesson steps)
+// Interactive Lesson Session Modal
 // ----------------------------------------------------------------------------
-function LessonSession({ lesson, level, onClose, onComplete }: { 
-  lesson: Lesson, 
-  level: Level,
-  onClose: () => void, 
-  onComplete: () => void 
+function LessonSession({
+  lesson,
+  level,
+  onClose,
+  onComplete,
+}: {
+  lesson: Lesson;
+  level: Level;
+  onClose: () => void;
+  onComplete: () => void;
 }) {
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [userAnswer, setUserAnswer] = useState('');
-  const [feedback, setFeedback] = useState<'idle'|'correct'|'wrong'>('idle');
+  const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [isListening, setIsListening] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const step = lesson.steps[currentStepIdx];
-  const progressPercent = ((currentStepIdx) / lesson.steps.length) * 100;
+  const progressPercent = (currentStepIdx / lesson.steps.length) * 100;
 
   async function toggleListening() {
     if (isListening) {
@@ -739,17 +824,17 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
       }
-    } catch (err) {
-      console.error('Microphone permission denied', err);
-      alert('الرجاء السماح بصلاحية الميكروفون من إعدادات المتصفح أو التطبيق.');
+    } catch {
+      toast.error('الرجاء السماح بصلاحية الميكروفون من إعدادات المتصفح أو التطبيق.');
       return;
     }
 
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('متصفحك لا يدعم التعرف على الصوت. الرجاء استخدام Chrome أو Safari الحديث.');
+      toast.error('متصفحك لا يدعم التعرف على الصوت. يرجى استخدام Chrome أو Safari الحديث.');
       return;
     }
 
@@ -758,9 +843,7 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
     recognition.continuous = false;
     recognition.interimResults = false;
 
-    recognition.onstart = () => {
-      setIsListening(true);
-    };
+    recognition.onstart = () => setIsListening(true);
 
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
@@ -769,28 +852,22 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
     };
 
     recognition.onerror = (event: any) => {
-      console.error('Speech recognition error', event.error);
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        alert('لقد تم رفض صلاحية الميكروفون. يرجى تفعيلها من إعدادات النظام للتطبيق.');
-      } else if (event.error === 'no-speech') {
-        /* ignore */
-      } else {
-        alert('حدث خطأ في النظام الصوتي، الرجاء المحاولة مرة أخرى.');
+        toast.error('تم رفض صلاحية الميكروفون. يرجى تفعيلها من إعدادات النظام.');
+      } else if (event.error !== 'no-speech') {
+        toast.error('حدث خطأ في النظام الصوتي، يرجى المحاولة مرة أخرى.');
       }
       setIsListening(false);
     };
 
-    recognition.onend = () => {
-      setIsListening(false);
-    };
+    recognition.onend = () => setIsListening(false);
 
     try {
       recognition.start();
-    } catch (e) {
-      console.error(e);
+    } catch {
       setIsListening(false);
     }
-  };
+  }
 
   const speak = (text: string) => {
     playTTS(text, 'en-US', { rate: 0.94 });
@@ -798,7 +875,7 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
 
   const handleNext = () => {
     if (currentStepIdx < lesson.steps.length - 1) {
-      setCurrentStepIdx(prev => prev + 1);
+      setCurrentStepIdx((prev) => prev + 1);
       setUserAnswer('');
       setFeedback('idle');
     } else {
@@ -810,10 +887,10 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
     if (feedback !== 'idle') return;
     if (choice.toLowerCase().trim() === step.correctAnswer?.toLowerCase().trim()) {
       setFeedback('correct');
-      setTimeout(handleNext, 1500);
+      setTimeout(handleNext, 1300);
     } else {
       setFeedback('wrong');
-      setTimeout(() => setFeedback('idle'), 1500);
+      setTimeout(() => setFeedback('idle'), 1300);
     }
   };
 
@@ -821,71 +898,97 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
     if (!userAnswer.trim()) return;
     if (userAnswer.trim().toLowerCase() === step.correctAnswer?.toLowerCase().trim()) {
       setFeedback('correct');
-      setTimeout(handleNext, 1500);
+      setTimeout(handleNext, 1300);
     } else {
       setFeedback('wrong');
-      setTimeout(() => setFeedback('idle'), 1500);
+      setTimeout(() => setFeedback('idle'), 1300);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col animate-in slide-in-from-bottom-8 duration-300">
+    <div className="fixed inset-0 z-50 bg-[#f7f6f1] flex flex-col" dir="rtl">
       <audio ref={audioRef} playsInline />
       {/* Top Bar */}
-      <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0">
-        <button onClick={onClose} className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition">
-          <X size={20} />
+      <div className="bg-white border-b border-[#e3e0d6] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 shrink-0 pt-safe">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="إغلاق الدرس"
+          className="w-10 h-10 rounded-xl bg-[#efeee7] flex items-center justify-center text-[#43534d] hover:bg-[#e3e0d6] transition-colors shrink-0 cursor-pointer"
+        >
+          <X size={19} />
         </button>
-        <div className="flex-1 max-w-md mx-6">
-          <div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div className={`h-full bg-gradient-to-r ${level.color} transition-all duration-500`} style={{ width: `${progressPercent}%` }} />
+        <div className="flex-1 max-w-md">
+          <div className="h-2.5 w-full bg-[#efeee7] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#064e3b] transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
         </div>
-        <div className="font-black text-slate-800 text-lg">{currentStepIdx + 1} / {lesson.steps.length}</div>
+        <div className="font-bold text-[#11201b] text-sm tabular-nums shrink-0" dir="ltr">
+          {currentStepIdx + 1} / {lesson.steps.length}
+        </div>
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-6 md:p-12 flex items-center justify-center">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
         <AnimatePresence mode="wait">
-          <motion.div 
+          <motion.div
             key={currentStepIdx}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-            className="w-full max-w-4xl bg-white rounded-[3rem] p-12 md:p-20 shadow-2xl border border-slate-100"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22 }}
+            className="w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-10 border border-[#e3e0d6]"
           >
-            {/* Info Step */}
             {step.type === 'info' && (
-              <div className="text-center space-y-10">
-                <div className="inline-flex items-center justify-center w-28 h-28 bg-indigo-50 text-indigo-600 rounded-[2rem] cursor-pointer hover:bg-indigo-600 hover:text-white hover:scale-110 transition-all shadow-sm" onClick={() => speak(step.eng!)}>
-                  <Volume2 size={48} />
-                </div>
-                <div>
-                  <h1 className="text-6xl md:text-8xl font-black text-slate-900 mb-6 tracking-tight" dir="ltr">{step.eng}</h1>
-                  <p className="text-3xl md:text-4xl text-slate-600 font-bold mb-4">{step.ar}</p>
-                  {step.phonetic && <p className="text-indigo-500 font-black text-xl bg-indigo-50 inline-block px-6 py-2 rounded-full ring-2 ring-indigo-100">{step.phonetic}</p>}
+              <div className="text-center space-y-6">
+                <button
+                  type="button"
+                  onClick={() => speak(step.eng!)}
+                  aria-label="Listen to pronunciation"
+                  className="inline-flex items-center justify-center w-20 h-20 bg-[#eef7f3] text-[#064e3b] border border-[#d5ebe1] rounded-2xl hover:bg-[#064e3b] hover:text-white transition-colors cursor-pointer"
+                >
+                  <Volume2 size={36} />
+                </button>
+                <div className="space-y-2">
+                  <h1
+                    className="text-3xl sm:text-5xl font-extrabold text-[#11201b] tracking-tight break-words"
+                    dir="ltr"
+                  >
+                    {step.eng}
+                  </h1>
+                  <p className="text-xl sm:text-2xl text-[#43534d] font-bold">{step.ar}</p>
+                  {step.phonetic && (
+                    <p
+                      className="text-[#875e20] font-semibold text-sm sm:text-base pt-1"
+                      dir="ltr"
+                    >
+                      {step.phonetic}
+                    </p>
+                  )}
                 </div>
               </div>
             )}
 
-            {/* Multiple Choice Step */}
             {step.type === 'multiple_choice' && (
-              <div className="space-y-12">
-                <h2 className="text-4xl font-black text-slate-800 text-center leading-tight">
+              <div className="space-y-6">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#11201b] text-center leading-snug">
                   {step.questionText}
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {step.options?.map((opt, i) => (
-                    <button 
+                    <button
+                      type="button"
                       key={i}
                       onClick={() => checkAnswerChoice(opt)}
-                      className={`p-8 rounded-[2rem] border-3 text-2xl font-black transition-all ${
-                        feedback === 'idle' 
-                        ? 'border-slate-100 hover:border-indigo-400 bg-slate-50/50 hover:bg-white hover:shadow-xl' 
-                        : (opt === step.correctAnswer && feedback === 'correct')
-                          ? 'border-green-500 bg-green-50 text-green-700 scale-105'
-                          : 'border-slate-100 opacity-50 bg-slate-50 grayscale'
+                      className={`min-h-[56px] p-4 rounded-2xl border-2 text-base sm:text-lg font-bold transition-colors cursor-pointer ${
+                        feedback === 'idle'
+                          ? 'border-[#e3e0d6] bg-[#f7f6f1] hover:border-[#064e3b] hover:bg-[#eef7f3] text-[#11201b]'
+                          : opt === step.correctAnswer && feedback === 'correct'
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                            : 'border-[#e3e0d6] opacity-45 bg-[#f7f6f1]'
                       }`}
                     >
                       {opt}
@@ -895,45 +998,48 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
               </div>
             )}
 
-            {/* Writing Step */}
             {step.type === 'writing' && (
-              <div className="space-y-12">
-                <h2 className="text-4xl font-black text-slate-800 text-center leading-tight">
+              <div className="space-y-6">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#11201b] text-center leading-snug">
                   {step.questionText}
                 </h2>
-                <div className="flex flex-col gap-6">
+                <div className="space-y-3">
                   <div className="relative">
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={userAnswer}
                       onChange={(e) => setUserAnswer(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && checkWriting()}
-                      placeholder="اكتب الإجابة هنا..."
+                      placeholder="Type your answer..."
                       readOnly={feedback === 'correct'}
                       dir="ltr"
-                      className={`w-full p-8 pr-28 text-4xl border-4 rounded-[2rem] focus:outline-none focus:ring-8 font-black text-center transition-all ${
-                        feedback === 'wrong' ? 'border-red-400 focus:ring-red-100 text-red-600 animate-shake' :
-                        feedback === 'correct' ? 'border-green-500 bg-green-50 text-green-700' :
-                        'border-slate-100 focus:border-indigo-500 focus:ring-indigo-50/50 text-slate-800 bg-slate-50'
+                      className={`w-full min-h-[60px] px-4 pr-14 text-lg sm:text-2xl border-2 rounded-2xl focus:outline-none font-bold text-center transition-colors ${
+                        feedback === 'wrong'
+                          ? 'border-rose-500 text-rose-700 bg-rose-50'
+                          : feedback === 'correct'
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                            : 'border-[#e3e0d6] focus:border-[#064e3b] text-[#11201b] bg-[#f7f6f1]'
                       }`}
                     />
                     <button
                       type="button"
                       onClick={toggleListening}
                       disabled={feedback === 'correct'}
-                      className={`absolute right-6 top-1/2 -translate-y-1/2 w-16 h-16 rounded-2xl flex items-center justify-center transition-all shadow-sm ${
-                        isListening 
-                        ? 'bg-rose-500 text-white animate-pulse' 
-                        : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
-                      } ${feedback === 'correct' ? 'opacity-0' : ''}`}
+                      aria-label="Speak answer"
+                      className={`absolute right-2.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                        isListening
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-[#eef7f3] text-[#064e3b] hover:bg-[#d5ebe1]'
+                      } ${feedback === 'correct' ? 'opacity-0 pointer-events-none' : ''}`}
                     >
-                      {isListening ? <MicOff size={28} /> : <Mic size={28} />}
+                      {isListening ? <MicOff size={18} /> : <Mic size={18} />}
                     </button>
                   </div>
                   {feedback === 'idle' && (
-                    <button 
+                    <button
+                      type="button"
                       onClick={checkWriting}
-                      className="w-full p-6 rounded-2xl bg-indigo-600 text-white font-black text-2xl hover:bg-indigo-700 hover:shadow-xl transition-all active:scale-95"
+                      className="w-full min-h-[48px] rounded-xl bg-[#064e3b] text-white font-bold text-base hover:bg-[#065f46] transition-colors cursor-pointer"
                     >
                       تحقق من الإجابة
                     </button>
@@ -945,40 +1051,42 @@ function LessonSession({ lesson, level, onClose, onComplete }: {
         </AnimatePresence>
       </div>
 
-      {/* Bottom Bar (Feedback & Continue) */}
-      <div className={`border-t-4 p-8 flex justify-between items-center transition-all duration-500 shrink-0 ${
-        feedback === 'correct' ? 'bg-green-100 border-green-200' : 
-        feedback === 'wrong' ? 'bg-red-50 border-red-100' : 'bg-white border-slate-100'
-      }`}>
-        <div className="flex-1">
+      {/* Bottom Bar */}
+      <div
+        className={`border-t p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 shrink-0 pb-safe transition-colors ${
+          feedback === 'correct'
+            ? 'bg-[#eef7f3] border-[#7abca3]'
+            : feedback === 'wrong'
+              ? 'bg-rose-50 border-rose-200'
+              : 'bg-white border-[#e3e0d6]'
+        }`}
+      >
+        <div className="flex-1 min-h-[24px]">
           {feedback === 'correct' && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 text-green-700 text-2xl font-black">
-              <div className="w-14 h-14 bg-green-500 text-white rounded-full flex items-center justify-center shadow-lg">
-                <CheckCircle2 size={32} />
-              </div>
-              أحسنت! إجابة صحيحة واصل التقدم.
-            </motion.div>
+            <div className="flex items-center gap-2.5 text-[#064e3b] text-sm sm:text-base font-bold">
+              <CheckCircle2 size={22} className="shrink-0" />
+              <span>أحسنت! إجابة صحيحة، واصل التقدم.</span>
+            </div>
           )}
           {feedback === 'wrong' && (
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-red-600 text-2xl font-black flex items-center gap-4">
-               <div className="w-14 h-14 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg">
-                <X size={32} />
-              </div>
-              إجابة خاطئة، حاول مرة أخرى بتركيز!
-            </motion.div>
+            <div className="flex items-center gap-2.5 text-rose-700 text-sm sm:text-base font-bold">
+              <X size={22} className="shrink-0" />
+              <span>إجابة غير صحيحة، حاول مرة أخرى.</span>
+            </div>
           )}
         </div>
-        
-        <button 
+
+        <button
+          type="button"
           onClick={handleNext}
           disabled={step.type !== 'info' && feedback !== 'correct'}
-          className={`px-12 py-6 rounded-[2rem] font-black text-2xl transition-all shadow-xl ${
-            (step.type === 'info' || feedback === 'correct')
-            ? 'bg-indigo-600 text-white hover:bg-indigo-700 hover:-translate-y-1 active:scale-95'
-            : 'bg-slate-200 text-slate-400 cursor-not-allowed grayscale'
+          className={`min-h-[48px] px-8 rounded-xl font-bold text-sm sm:text-base transition-colors cursor-pointer ${
+            step.type === 'info' || feedback === 'correct'
+              ? 'bg-[#064e3b] text-white hover:bg-[#065f46]'
+              : 'bg-[#efeee7] text-[#65756f] cursor-not-allowed'
           }`}
         >
-          {currentStepIdx === lesson.steps.length - 1 ? 'إنهاء الدرس' : 'متابعة الدرس'}
+          {currentStepIdx === lesson.steps.length - 1 ? 'إنهاء الدرس' : 'متابعة'}
         </button>
       </div>
     </div>

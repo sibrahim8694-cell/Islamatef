@@ -112,7 +112,7 @@ export const AlphabetNasheedPlayer: React.FC<AlphabetNasheedPlayerProps> = ({ on
   return (
     <div className="space-y-6 sm:space-y-8" dir="rtl">
       {/* Active Featured Letter Showcase Banner */}
-      <div className="bg-gradient-to-r from-rose-500 via-amber-500 to-indigo-600 rounded-3xl sm:rounded-[3rem] p-5 sm:p-8 text-white shadow-xl relative overflow-hidden">
+      <div className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white border border-[#065f46]/50 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-white/15 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"></div>
 
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
@@ -210,7 +210,7 @@ export const AlphabetNasheedPlayer: React.FC<AlphabetNasheedPlayerProps> = ({ on
       </div>
 
       {/* 28 Letters Grid - 2 columns on small screens, cheerful colors, 100% responsive */}
-      <div className="bg-white rounded-3xl sm:rounded-[3rem] p-4 sm:p-8 border-4 border-rose-100 shadow-xl">
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-[#e3e0d6]">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl sm:text-3xl font-black text-slate-800 flex items-center gap-2">
             <span>🚂 قطار الحروف الأبجدية</span>

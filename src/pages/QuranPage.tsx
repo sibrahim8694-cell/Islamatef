@@ -1,5 +1,19 @@
 import React, { useState } from 'react';
-import { Play, Pause, Download, Volume2, VolumeX, Loader2, SkipForward, SkipBack, X, Search } from 'lucide-react';
+import {
+  Play,
+  Pause,
+  Download,
+  Volume2,
+  VolumeX,
+  Loader2,
+  SkipForward,
+  SkipBack,
+  X,
+  Search,
+  BookOpen,
+  Mic2,
+  ChevronDown,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { SURAHS, RECITERS, Reciter } from '../lib/quranData';
@@ -23,7 +37,7 @@ export default function QuranPage() {
     playPrevSurah,
     toggleQuranMute,
     stopQuran,
-    getSurahAudioUrl
+    getSurahAudioUrl,
   } = useGlobalAudio();
 
   const [downloadingSurah, setDownloadingSurah] = useState<number | null>(null);
@@ -43,7 +57,7 @@ export default function QuranPage() {
   const hasNextSurah = () => {
     if (playingSurah === null) return false;
     if (selectedReciter.availableSurahs) {
-      return selectedReciter.availableSurahs.some(idx => idx > playingSurah);
+      return selectedReciter.availableSurahs.some((idx) => idx > playingSurah);
     }
     return playingSurah < 113;
   };
@@ -51,7 +65,7 @@ export default function QuranPage() {
   const hasPrevSurah = () => {
     if (playingSurah === null) return false;
     if (selectedReciter.availableSurahs) {
-      return selectedReciter.availableSurahs.some(idx => idx < playingSurah);
+      return selectedReciter.availableSurahs.some((idx) => idx < playingSurah);
     }
     return playingSurah > 0;
   };
@@ -61,13 +75,13 @@ export default function QuranPage() {
     if (downloadingSurah === index) return;
     setDownloadingSurah(index);
     const url = getSurahAudioUrl(selectedReciter, index);
-    
+
     if (!url) {
       setDownloadingSurah(null);
       toast.error('عذراً، هذه السورة غير متوفرة لهذا القارئ.');
       return;
     }
-    
+
     const filename = `سورة_${SURAHS[index]}_${selectedReciter.name}.mp3`;
     try {
       const response = await fetch(url);
@@ -92,7 +106,6 @@ export default function QuranPage() {
   const handleReciterChange = (newReciter: Reciter) => {
     setSelectedReciter(newReciter);
     if (playingSurah !== null) {
-      // If currently playing surah is not in the new reciter's recorded surahs, pick the first available
       if (newReciter.availableSurahs && !newReciter.availableSurahs.includes(playingSurah)) {
         const firstAvail = newReciter.availableSurahs[0] ?? 0;
         if (isQuranPlaying) {
@@ -104,8 +117,8 @@ export default function QuranPage() {
     }
   };
 
-  const filteredSurahs = SURAHS.map((name, index) => ({ name, index }))
-    .filter(({ name, index }) => {
+  const filteredSurahs = SURAHS.map((name, index) => ({ name, index })).filter(
+    ({ name, index }) => {
       if (selectedReciter.availableSurahs && !selectedReciter.availableSurahs.includes(index)) {
         return false;
       }
@@ -114,217 +127,238 @@ export default function QuranPage() {
       const numMatch = (index + 1).toString().includes(q);
       const nameMatch = name.includes(q);
       return numMatch || nameMatch;
-    });
+    }
+  );
 
   return (
-    <div className="space-y-6 md:space-y-8 pb-32 select-none" dir="rtl">
-      <div className="flex justify-between items-end mb-2">
-        <div>
-          <h2 className="text-3xl font-black text-slate-800 tracking-tight">القرآن الكريم</h2>
-          <p className="text-slate-500 text-base mt-1">
-            استمع وحمل تلاوات خاشعة ومجودة لكبار القراء كاملة بدون انقطاع وتعمل في الخلفية
-          </p>
-        </div>
-      </div>
-
-      {/* Reciter & Search Selection Header */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 border border-slate-200 flex flex-col lg:flex-row items-stretch justify-between gap-4 sm:gap-6 shadow-sm overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-50 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
-        
-        <div className="relative z-10 w-full flex-1 space-y-3 sm:space-y-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <h1 className="text-lg sm:text-2xl font-black text-slate-800">اختر القارئ المفضل لديك</h1>
-              {selectedReciter.availableSurahs ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] sm:text-xs font-bold">
-                  التسجيلات المتاحة: {selectedReciter.availableSurahs.length} سورة من النوادر
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] sm:text-xs font-bold">
-                  مصحف كامل 114 سورة (تلاوة متصلة بدون انقطاع)
-                </span>
-              )}
-            </div>
-            <p className="text-slate-500 text-xs sm:text-sm">
-              مصحف إلكتروني شامل بدقة عالية - الشيخ محمد عبدالوهاب الطنطاوي، الشيخ شعبان الصياد، الشيخ محمد رفعت، وجميع كبار القراء.
+    <div className="space-y-5 sm:space-y-6 pb-36 select-none" dir="rtl">
+      {/* Header Banner */}
+      <section className="bg-[#042b21] islamic-geo-surface rounded-2xl sm:rounded-3xl border border-[#065f46]/50 px-5 py-6 sm:px-8 sm:py-8 text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <p className="text-xs font-medium text-[#ead49f] flex flex-wrap items-center gap-x-2">
+              <span>{RECITERS.length} قارئاً معتمداً</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {selectedReciter.availableSurahs
+                  ? `${selectedReciter.availableSurahs.length} سورة نادرة`
+                  : 'المصحف الكامل ١١٤ سورة'}
+              </span>
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">القرآن الكريم</h1>
+            <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
+              استمع وحمّل تلاوات مجودة ومرتلة لكبار القراء بدقة عالية دون انقطاع مع دعم التشغيل في الخلفية.
             </p>
           </div>
+          <div className="hidden sm:flex w-16 h-16 rounded-2xl bg-white/10 border border-[#d9b66a]/30 items-center justify-center text-[#ead49f] shrink-0">
+            <BookOpen size={30} strokeWidth={1.7} />
+          </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Reciter Selector */}
+      {/* Controls Card: Reciter + Search + Featured */}
+      <section className="bg-white rounded-2xl p-4 sm:p-6 border border-[#e3e0d6] space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+          {/* Reciter Selector */}
+          <div>
+            <label
+              htmlFor="quran-reciter-select"
+              className="block text-xs font-bold text-[#43534d] mb-1.5"
+            >
+              اختر القارئ
+            </label>
             <div className="relative">
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">القارئ:</label>
-              <select 
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 appearance-none font-bold text-slate-800 shadow-inner cursor-pointer"
+              <select
+                id="quran-reciter-select"
+                className="w-full min-h-[46px] bg-[#f7f6f1] border border-[#e3e0d6] rounded-xl ps-4 pe-10 py-2.5 focus:outline-none focus:border-[#065f46] appearance-none font-bold text-sm text-[#11201b] cursor-pointer"
                 value={selectedReciter.id}
                 onChange={(e) => {
-                  const reciter = RECITERS.find(r => r.id === parseInt(e.target.value));
+                  const reciter = RECITERS.find((r) => r.id === parseInt(e.target.value));
                   if (reciter) {
                     handleReciterChange(reciter);
                   }
                 }}
               >
-                {RECITERS.map(reciter => (
+                {RECITERS.map((reciter) => (
                   <option key={reciter.id} value={reciter.id}>
                     {reciter.name}
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 left-0 top-6 flex items-center px-4 text-slate-500">
-                <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
-                </svg>
-              </div>
-            </div>
-
-            {/* Surah Search Filter */}
-            <div className="relative">
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">ابحث عن سورة:</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="ابحث باسم السورة أو رقمها (مثال: الكهف أو 18)..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pr-11 pl-4 py-3.5 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-medium text-slate-800 shadow-inner"
-                />
-                <Search size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                {searchQuery && (
-                  <button 
-                    onClick={() => setSearchQuery('')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-              </div>
+              <ChevronDown
+                size={18}
+                className="pointer-events-none absolute top-1/2 -translate-y-1/2 end-3.5 text-[#65756f]"
+              />
             </div>
           </div>
 
-          <div className="pt-1">
-            <span className="font-bold text-slate-700 text-xs block mb-2">القراء المميزون:</span>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-              {[
-                { id: 26, name: 'الطنطاوي (مجود)' },
-                { id: 24, name: 'محمد رفعت (نادر)' },
-                { id: 25, name: 'شعبان الصياد (مجود)' },
-                { id: 1, name: 'الحصري (مجود)' },
-                { id: 2, name: 'عبد الباسط (مجود)' },
-                { id: 3, name: 'المنشاوي (مجود)' },
-              ].map(fastReciter => (
+          {/* Search Input */}
+          <div>
+            <label
+              htmlFor="quran-surah-search"
+              className="block text-xs font-bold text-[#43534d] mb-1.5"
+            >
+              ابحث عن سورة
+            </label>
+            <div className="relative">
+              <input
+                id="quran-surah-search"
+                type="text"
+                placeholder="اسم السورة أو رقمها (مثال: الكهف أو 18)"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full min-h-[46px] bg-[#f7f6f1] border border-[#e3e0d6] rounded-xl ps-10 pe-10 py-2.5 focus:outline-none focus:border-[#065f46] font-medium text-sm text-[#11201b] placeholder:text-[#65756f]"
+              />
+              <Search
+                size={17}
+                className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[#65756f]"
+              />
+              {searchQuery && (
                 <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="مسح البحث"
+                  className="w-8 h-8 flex items-center justify-center absolute end-2 top-1/2 -translate-y-1/2 text-[#65756f] hover:text-[#11201b] cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Featured Reciters */}
+        <div className="pt-1">
+          <p className="text-xs font-bold text-[#65756f] mb-2">القراء المميزون</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {[
+              { id: 26, name: 'الطنطاوي (مجود)' },
+              { id: 24, name: 'محمد رفعت (نادر)' },
+              { id: 25, name: 'شعبان الصياد (مجود)' },
+              { id: 1, name: 'الحصري (مجود)' },
+              { id: 2, name: 'عبد الباسط (مجود)' },
+              { id: 3, name: 'المنشاوي (مجود)' },
+            ].map((fastReciter) => {
+              const isSelected = selectedReciter.id === fastReciter.id;
+              return (
+                <button
+                  type="button"
                   key={fastReciter.id}
                   onClick={() => {
-                    const reciter = RECITERS.find(r => r.id === fastReciter.id);
-                    if (reciter) {
-                      handleReciterChange(reciter);
-                    }
+                    const reciter = RECITERS.find((r) => r.id === fastReciter.id);
+                    if (reciter) handleReciterChange(reciter);
                   }}
-                  className={`px-2 py-1.5 rounded-xl border text-center text-[11px] sm:text-xs font-bold transition-all truncate ${
-                    selectedReciter.id === fastReciter.id
-                      ? 'bg-[#800020] text-white border-[#800020] shadow-sm'
-                      : 'bg-slate-50 text-slate-700 hover:bg-rose-50 hover:text-[#800020] border-slate-200'
+                  className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-center text-xs font-bold transition-colors truncate cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#064e3b] text-white border-[#064e3b]'
+                      : 'bg-[#f7f6f1] text-[#43534d] hover:bg-[#eef7f3] hover:text-[#064e3b] border-[#e3e0d6]'
                   }`}
                 >
                   {fastReciter.name}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
-
-        <div className="hidden lg:flex w-24 h-24 bg-rose-50 rounded-3xl items-center justify-center shrink-0 my-auto shadow-inner rotate-2 border border-rose-200/50">
-          <span className="text-4xl">📖</span>
-        </div>
-      </div>
+      </section>
 
       {/* Historical Recordings Authenticity Banner */}
       {selectedReciter.id === 24 && (
-        <div className="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-3.5 sm:p-4 text-amber-900 flex items-start gap-3 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-amber-200/70 text-amber-800 flex items-center justify-center shrink-0 text-base">
-            🎙️
+        <div className="bg-[#fbf7ec] border border-[#ead49f] rounded-2xl p-4 text-[#11201b] flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#f5ebd1] text-[#875e20] flex items-center justify-center shrink-0">
+            <Mic2 size={19} />
           </div>
           <div className="text-xs sm:text-sm leading-relaxed">
-            <span className="font-bold block text-amber-950 mb-0.5">
-              تسجيلات الشيخ محمد رفعت التاريخية الأصلية (إذاعة القرآن الكريم):
+            <span className="font-bold block text-[#875e20] mb-0.5">
+              تسجيلات الشيخ محمد رفعت التاريخية الأصلية
             </span>
-            استمع إلى التلاوات الخاشعة النادرة بصوت قيثارة السماء الحقيقي (31 سورة مسجلة وموثقة)، مستخرجة مباشرة من أرشيف الإذاعة المصرية بدقة عالية وخالية تماماً من أي دبلجة أو استبدال للأصوات.
+            تلاوات نادرة بصوت قيثارة السماء الحقيقي (٣١ سورة مسجلة وموثقة) من أرشيف الإذاعة المصرية بجودة نقية دون أي تعديل للأصوات.
           </div>
         </div>
       )}
 
       {selectedReciter.id === 25 && (
-        <div className="bg-emerald-50/90 border border-emerald-200/90 rounded-2xl p-3.5 sm:p-4 text-emerald-900 flex items-start gap-3 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-emerald-200/70 text-emerald-800 flex items-center justify-center shrink-0 text-base">
-            ✨
+        <div className="bg-[#eef7f3] border border-[#d5ebe1] rounded-2xl p-4 text-[#11201b] flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#d5ebe1] text-[#064e3b] flex items-center justify-center shrink-0">
+            <Mic2 size={19} />
           </div>
           <div className="text-xs sm:text-sm leading-relaxed">
-            <span className="font-bold block text-emerald-950 mb-0.5">
-              المصحف المجود للشيخ شعبان الصياد:
+            <span className="font-bold block text-[#064e3b] mb-0.5">
+              المصحف المجود للشيخ شعبان الصياد
             </span>
-            تلاوات مجودة نادرة وموثقة (65 سورة بصوته الأصيل الخاشع)، بجودة صوتية نقية ودون أي تداخلات.
+            تلاوات مجودة نادرة وموثقة (٦٥ سورة بصوته الأصيل الخاشع) بجودة صوتية عالية.
           </div>
         </div>
       )}
 
-      {/* Surahs Grid: 2 columns on mobile and paired layout */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3.5 md:gap-4">
+      {/* Results Count */}
+      <div className="flex items-center justify-between px-0.5 text-xs text-[#65756f]">
+        <span className="font-semibold text-[#11201b]">{selectedReciter.name}</span>
+        <span className="tabular-nums">{filteredSurahs.length} سورة</span>
+      </div>
+
+      {/* Surahs Grid — 1 col on narrow phones for zero clipping, scaling cleanly to 4 cols */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
         {filteredSurahs.map(({ name: surahName, index }) => {
           const isCurrentActive = playingSurah === index;
           const isCurrentPlaying = isCurrentActive && isQuranPlaying;
           const isCurrentLoading = isCurrentActive && isQuranLoading;
           const dlUrl = getSurahAudioUrl(selectedReciter, index);
-          
+
           return (
-            <motion.div
-              layout
+            <div
               key={index}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border shadow-xs hover:shadow-md flex flex-col justify-between gap-2.5 group transition-all duration-300 ${
-                 isCurrentActive 
-                  ? 'border-[#800020] bg-rose-50/50 ring-2 ring-[#800020]/20' 
-                  : 'border-slate-200/80 bg-white hover:border-[#800020]/40'
+              className={`p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 transition-colors ${
+                isCurrentActive
+                  ? 'border-[#064e3b] bg-[#eef7f3]'
+                  : 'border-[#e3e0d6] bg-white hover:border-[#065f46]/45'
               }`}
             >
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <span className={`w-7 h-7 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-black shrink-0 transition-colors ${
-                  isCurrentActive 
-                    ? 'bg-[#800020] text-white shadow-sm' 
-                    : 'bg-slate-100 text-slate-600 group-hover:bg-rose-50 group-hover:text-[#800020]'
-                }`}>
+              <button
+                type="button"
+                onClick={() => playSurah(index)}
+                className="flex items-center gap-3 min-w-0 flex-1 text-start cursor-pointer"
+              >
+                <span
+                  className={`w-10 h-10 flex items-center justify-center rounded-xl text-xs font-extrabold tabular-nums shrink-0 transition-colors ${
+                    isCurrentActive
+                      ? 'bg-[#064e3b] text-[#ead49f]'
+                      : 'bg-[#f7f6f1] text-[#43534d]'
+                  }`}
+                >
                   {index + 1}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <span className={`text-xs sm:text-base font-bold block truncate leading-tight ${isCurrentActive ? 'text-[#800020]' : 'text-slate-800'}`}>
+                <div className="min-w-0">
+                  <span
+                    className={`text-sm sm:text-base font-bold block truncate ${
+                      isCurrentActive ? 'text-[#064e3b]' : 'text-[#11201b]'
+                    }`}
+                  >
                     سورة {surahName}
                   </span>
-                  <span className="text-[10px] sm:text-xs text-slate-400 font-medium block truncate">
+                  <span className="text-[11px] text-[#65756f] block mt-0.5">
                     {index < 86 ? 'مكية' : 'مدنية'}
                   </span>
                 </div>
-              </div>
-              
-              <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-100">
+              </button>
+
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
+                  type="button"
                   onClick={() => playSurah(index)}
-                  className={`flex-1 h-7 sm:h-8 flex items-center justify-center gap-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all ${
-                    isCurrentActive 
-                    ? 'bg-[#800020] text-white shadow-sm' 
-                    : 'bg-rose-50 text-[#800020] hover:bg-rose-100 border border-rose-200/60'
+                  className={`w-10 h-10 flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
+                    isCurrentActive
+                      ? 'bg-[#064e3b] text-white'
+                      : 'bg-[#eef7f3] text-[#064e3b] hover:bg-[#d5ebe1]'
                   }`}
-                  title={isCurrentPlaying ? 'إيقاف مؤقت' : 'تشغيل التلاوة'}
+                  aria-label={isCurrentPlaying ? `إيقاف سورة ${surahName}` : `تشغيل سورة ${surahName}`}
                 >
                   {isCurrentLoading ? (
-                    <Loader2 size={14} className="animate-spin" />
+                    <Loader2 size={17} className="animate-spin" />
                   ) : isCurrentPlaying ? (
-                    <>
-                      <Pause size={14} />
-                      <span className="text-[10px] hidden sm:inline">إيقاف</span>
-                    </>
+                    <Pause size={17} className="fill-current" />
                   ) : (
-                    <>
-                      <Play size={14} className="ml-0.5" />
-                      <span className="text-[10px] hidden sm:inline">تشغيل</span>
-                    </>
+                    <Play size={17} className="fill-current" />
                   )}
                 </button>
                 <a
@@ -333,117 +367,115 @@ export default function QuranPage() {
                   target="_blank"
                   rel="noreferrer"
                   download
+                  aria-label={`تحميل سورة ${surahName}`}
                   title="تحميل السورة"
-                  className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-slate-50 border border-slate-200/70 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-all shrink-0"
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-[#f7f6f1] border border-[#e3e0d6] text-[#43534d] hover:text-[#11201b] hover:bg-[#efeee7] transition-colors"
                 >
                   {downloadingSurah === index ? (
-                    <Loader2 size={13} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin" />
                   ) : (
-                    <Download size={13} />
+                    <Download size={16} />
                   )}
                 </a>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
 
       {filteredSurahs.length === 0 && (
-        <div className="text-center py-12 bg-slate-50 rounded-3xl border border-slate-200">
-          <p className="text-slate-500 font-bold text-lg">لم يتم العثور على سورة تطابق البحث "{searchQuery}"</p>
-          <button 
+        <div className="text-center py-12 bg-white rounded-2xl border border-[#e3e0d6] px-4">
+          <p className="text-[#43534d] font-bold text-base">
+            لم يتم العثور على سورة تطابق «{searchQuery}»
+          </p>
+          <button
+            type="button"
             onClick={() => setSearchQuery('')}
-            className="mt-3 px-4 py-2 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-700 transition-all"
+            className="mt-4 min-h-[42px] px-5 bg-[#064e3b] text-white text-sm font-bold rounded-xl hover:bg-[#065f46] transition-colors cursor-pointer"
           >
-            إعادة عرض جميع السور
+            عرض جميع السور
           </button>
         </div>
       )}
 
-      {/* Floating Audio Player - App Mode Docked Player */}
+      {/* Docked Audio Player */}
       <AnimatePresence>
         {playingSurah !== null && (
-          <motion.div 
+          <motion.div
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-            className="fixed bottom-[64px] lg:bottom-6 left-2 right-2 sm:left-4 sm:right-4 lg:left-1/2 lg:-translate-x-1/2 lg:w-full lg:max-w-3xl bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl shadow-2xl border border-slate-700/90 z-40 overflow-hidden"
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            className="fixed bottom-[68px] lg:bottom-5 inset-x-3 sm:inset-x-6 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:w-full lg:max-w-3xl bg-[#042b21]/97 backdrop-blur-xl text-white rounded-2xl shadow-2xl border border-[#d9b66a]/30 z-40 overflow-hidden"
           >
-            {/* Top Micro Progress Bar with Buffered Indicator */}
-            <div className="w-full bg-slate-800 h-1.5 relative overflow-hidden">
-              {/* Loaded buffer bar */}
-              <div 
-                className="h-full bg-emerald-950/70 transition-all duration-300 absolute top-0 right-0 pointer-events-none"
+            {/* Top Progress Line */}
+            <div className="w-full bg-white/10 h-1 relative overflow-hidden">
+              <div
+                className="h-full bg-white/20 transition-all duration-300 absolute top-0 start-0 pointer-events-none"
                 style={{ width: `${bufferedProgress || 0}%` }}
               />
-              {/* Active playback progress bar */}
-              <div 
-                className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-150 relative z-10"
+              <div
+                className="h-full bg-[#d9b66a] transition-all duration-150 relative z-10"
                 style={{ width: `${quranProgress || 0}%` }}
               />
             </div>
 
             <div className="p-3 sm:p-4 flex flex-col gap-2.5">
-              {/* Primary Player Row */}
               <div className="flex items-center justify-between gap-3">
-                {/* Surah Info */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                    <Volume2 size={20} className={isQuranPlaying ? 'animate-pulse' : ''} />
+                  <div className="w-10 h-10 rounded-xl bg-white/10 text-[#ead49f] flex items-center justify-center shrink-0">
+                    <Volume2 size={19} />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-sm font-black text-white truncate">
+                    <span className="text-sm font-bold text-white truncate">
                       سورة {SURAHS[playingSurah]}
                     </span>
-                    <span className="text-xs text-emerald-400 font-bold truncate">
+                    <span className="text-xs text-emerald-100/80 truncate">
                       {selectedReciter.name}
                     </span>
                   </div>
                 </div>
 
-                {/* Main Controls (Previous, Play/Pause, Next) */}
-                <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                  <button 
-                    onClick={playPrevSurah} 
+                <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={playPrevSurah}
                     disabled={!hasPrevSurah()}
-                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white disabled:opacity-25 active:scale-90 transition touch-press"
-                    title="السورة السابقة"
+                    className="w-10 h-10 flex items-center justify-center text-emerald-100/80 hover:text-white disabled:opacity-30 transition-colors cursor-pointer"
                     aria-label="السورة السابقة"
                   >
-                    <SkipForward size={20} />
+                    <SkipForward size={19} />
                   </button>
 
-                  <button 
-                    onClick={() => playSurah(playingSurah)} 
-                    className="w-11 h-11 bg-emerald-500 rounded-full flex items-center justify-center text-slate-950 hover:bg-emerald-400 transition transform active:scale-95 shadow-md shadow-emerald-500/25 touch-press"
-                    title={isQuranPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+                  <button
+                    type="button"
+                    onClick={() => playSurah(playingSurah)}
+                    className="w-11 h-11 bg-[#d9b66a] hover:bg-[#ead49f] rounded-xl flex items-center justify-center text-[#042b21] transition-colors active:scale-95 cursor-pointer"
                     aria-label={isQuranPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
                   >
                     {isQuranLoading ? (
-                      <Loader2 size={22} className="animate-spin text-slate-950" />
+                      <Loader2 size={21} className="animate-spin" />
                     ) : isQuranPlaying ? (
-                      <Pause size={22} className="fill-current" />
+                      <Pause size={21} className="fill-current" />
                     ) : (
-                      <Play size={22} className="fill-current mr-0.5" />
+                      <Play size={21} className="fill-current" />
                     )}
                   </button>
 
-                  <button 
-                    onClick={playNextSurah} 
+                  <button
+                    type="button"
+                    onClick={playNextSurah}
                     disabled={!hasNextSurah()}
-                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white disabled:opacity-25 active:scale-90 transition touch-press"
-                    title="السورة التالية"
+                    className="w-10 h-10 flex items-center justify-center text-emerald-100/80 hover:text-white disabled:opacity-30 transition-colors cursor-pointer"
                     aria-label="السورة التالية"
                   >
-                    <SkipBack size={20} />
+                    <SkipBack size={19} />
                   </button>
 
-                  {/* Close Player Button */}
-                  <button 
-                    onClick={stopQuran} 
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-white/5 transition active:scale-90 touch-press mr-1"
-                    title="إغلاق المشغل"
+                  <button
+                    type="button"
+                    onClick={stopQuran}
+                    className="w-9 h-9 rounded-xl flex items-center justify-center text-emerald-200/70 hover:text-white hover:bg-white/10 transition-colors ms-1 cursor-pointer"
                     aria-label="إغلاق المشغل"
                   >
                     <X size={18} />
@@ -451,48 +483,46 @@ export default function QuranPage() {
                 </div>
               </div>
 
-              {/* Progress Slider Row & Actions */}
               <div className="flex items-center gap-2.5 text-xs">
-                <span className="font-mono text-slate-400 shrink-0 w-9 text-left tabular-nums text-[11px]">
+                <span className="font-mono text-emerald-100/80 shrink-0 w-10 text-end tabular-nums text-[11px]" dir="ltr">
                   {formatTime(quranCurrentTime)}
                 </span>
-                
-                <input 
-                  type="range" 
-                  min="0" 
-                  max="100" 
+
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
                   value={quranProgress || 0}
                   onChange={handleSeek}
                   aria-label="شريط تقدم التلاوة"
-                  className="w-full h-1.5 bg-slate-700/80 rounded-lg appearance-none cursor-pointer accent-emerald-500 hover:h-2 transition-all"
+                  className="w-full h-1.5 bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#d9b66a]"
                 />
 
-                <span className="font-mono text-slate-400 shrink-0 w-9 text-right tabular-nums text-[11px]">
+                <span className="font-mono text-emerald-100/80 shrink-0 w-10 text-start tabular-nums text-[11px]" dir="ltr">
                   {formatTime(quranDuration)}
                 </span>
 
-                <div className="flex items-center gap-1 shrink-0 border-r border-slate-700 pr-2 mr-1">
+                <div className="hidden sm:flex items-center gap-1 shrink-0 border-s border-white/15 ps-2">
                   <button
+                    type="button"
                     onClick={toggleQuranMute}
-                    className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-white transition active:scale-90 touch-press"
-                    title={isQuranMuted ? 'إلغاء كتم الصوت' : 'كتم الصوت'}
+                    className="w-8 h-8 flex items-center justify-center text-emerald-100/80 hover:text-white transition-colors cursor-pointer"
                     aria-label={isQuranMuted ? 'إلغاء كتم الصوت' : 'كتم الصوت'}
                   >
-                    {isQuranMuted ? <VolumeX size={16} className="text-rose-400" /> : <Volume2 size={16} />}
+                    {isQuranMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
                   </button>
 
-                  <a 
+                  <a
                     href={getSurahAudioUrl(selectedReciter, playingSurah)}
                     onClick={(e) => forceDownload(playingSurah, e)}
                     target="_blank"
                     rel="noreferrer"
                     download
-                    title="تحميل السورة MP3"
                     aria-label="تحميل السورة MP3"
-                    className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-white transition active:scale-90 touch-press"
+                    className="w-8 h-8 flex items-center justify-center text-emerald-100/80 hover:text-white transition-colors"
                   >
                     {downloadingSurah === playingSurah ? (
-                      <Loader2 size={16} className="animate-spin text-emerald-400" />
+                      <Loader2 size={16} className="animate-spin text-[#d9b66a]" />
                     ) : (
                       <Download size={16} />
                     )}
