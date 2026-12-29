@@ -125,7 +125,7 @@ export const RADIO_STATIONS: RadioStation[] = [
     badge: 'البث الحي الرسمي المباشر',
     frequency: '98.2 FM',
     featured: true,
-    color: 'from-[#042b21] via-[#064e3b] to-slate-950',
-    accentColor: '#064e3b'
+    color: 'from-[#800020] via-rose-950 to-slate-950',
+    accentColor: '#800020'
   }
 ];
